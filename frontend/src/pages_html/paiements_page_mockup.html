@@ -1,0 +1,385 @@
+
+<style>
+  .d{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;min-height:820px;font-family:var(--font-sans);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-tertiary)}
+  .sb{grid-row:1/3;background:#0F1F3D;display:flex;flex-direction:column}
+  .sb-hd{padding:18px 20px 16px;display:flex;align-items:center;gap:9px;border-bottom:0.5px solid rgba(255,255,255,.07)}
+  .lb{width:32px;height:32px;background:#1A56DB;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .lb svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lname{font-size:11px;font-weight:500;color:#fff;letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+  .lname span{display:block;font-weight:400;color:rgba(255,255,255,.38);font-size:10px;text-transform:none;letter-spacing:.02em}
+  .snav{flex:1;padding:12px 10px}
+  .sg-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 5px;font-weight:500}
+  .si{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:1px}
+  .si.on{background:rgba(26,86,219,.5)}
+  .si svg{width:14px;height:14px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .si.on svg{stroke:#93C5FD}
+  .si-lbl{font-size:12.5px;color:rgba(255,255,255,.45)}
+  .si.on .si-lbl{color:#fff;font-weight:500}
+  .sbadge{margin-left:auto;background:rgba(226,75,74,.3);color:#FCA5A5;font-size:10px;font-weight:500;padding:1px 6px;border-radius:10px;line-height:1.6}
+  .su{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px}
+  .su-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;flex-shrink:0}
+  .su-name{font-size:12px;font-weight:500;color:#fff}
+  .su-role{font-size:10px;color:rgba(255,255,255,.35)}
+
+  .tb{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;padding:0 24px;gap:10px}
+  .tb-ttl{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1}
+  .tb-bc{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-tertiary);margin-right:6px}
+  .tb-bc svg{width:9px;height:9px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tb-bc .cur{color:var(--color-text-primary);font-weight:500}
+  .tb-icon{width:30px;height:30px;border-radius:8px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;position:relative}
+  .tb-icon svg{width:14px;height:14px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nd{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#E24B4A;border:1.5px solid var(--color-background-primary)}
+  .tb-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+
+  .mn{padding:22px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+
+  .ph{display:flex;align-items:flex-end;justify-content:space-between}
+  .ph-ttl{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px}
+  .ph-sub{font-size:12px;color:var(--color-text-secondary)}
+  .btn-add{display:inline-flex;align-items:center;gap:7px;background:#1A56DB;color:#fff;border:none;border-radius:8px;padding:0 16px;height:36px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:var(--font-sans)}
+  .btn-add svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .sc{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px 16px}
+  .sc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+  .sc-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .sc-icon svg{width:14px;height:14px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ic-bl{background:#E6F1FB}.ic-bl svg{stroke:#185FA5}
+  .ic-gr{background:#EAF3DE}.ic-gr svg{stroke:#3B6D11}
+  .ic-am{background:#FAEEDA}.ic-am svg{stroke:#854F0B}
+  .ic-re{background:#FCEBEB}.ic-re svg{stroke:#A32D2D}
+  .sc-badge{font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px}
+  .bg-up{background:#EAF3DE;color:#27500A}
+  .bg-dn{background:#FCEBEB;color:#791F1F}
+  .bg-warn{background:#FAEEDA;color:#633806}
+  .sc-num{font-size:20px;font-weight:500;color:var(--color-text-primary);margin-bottom:1px}
+  .sc-lbl{font-size:11px;color:var(--color-text-secondary)}
+
+  .mid{display:grid;grid-template-columns:1fr 260px;gap:16px}
+  .card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px 18px}
+  .card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .card-ttl{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+  .card-lnk{font-size:11px;color:#1A56DB;font-weight:500;cursor:pointer}
+
+  .chart-area{height:110px;display:flex;align-items:flex-end;gap:5px}
+  .bar-g{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .bar-a{width:100%;border-radius:3px 3px 0 0;background:#185FA5}
+  .bar-b{width:100%;border-radius:3px 3px 0 0;background:#B5D4F4}
+  .bar-lbl{font-size:10px;color:var(--color-text-tertiary)}
+  .legend{display:flex;gap:14px;margin-top:10px}
+  .li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary)}
+  .ld{width:8px;height:8px;border-radius:2px}
+
+  .donut-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:4px}
+  .donut-svg{width:110px;height:110px}
+  .donut-legend{width:100%;display:flex;flex-direction:column;gap:7px}
+  .dl-row{display:flex;align-items:center;justify-content:space-between}
+  .dl-left{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--color-text-secondary)}
+  .dl-dot{width:8px;height:8px;border-radius:50%}
+  .dl-val{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+
+  .tcard{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+  .toolbar{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:0.5px solid var(--color-border-tertiary);flex-wrap:wrap}
+  .srch{display:flex;align-items:center;gap:7px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:0 11px;height:32px;min-width:180px}
+  .srch svg{width:12px;height:12px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .srch span{font-size:12px;color:var(--color-text-tertiary)}
+  .flt{display:flex;align-items:center;gap:6px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:0 11px;height:32px;font-size:12px;color:var(--color-text-secondary);cursor:pointer;white-space:nowrap}
+  .flt svg{width:12px;height:12px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .flt.active{background:#E6F1FB;border-color:#B5D4F4;color:#0C447C}
+  .flt.active svg{stroke:#185FA5}
+  .tc{margin-left:auto;font-size:11px;color:var(--color-text-tertiary);white-space:nowrap}
+
+  .seg{display:flex;gap:2px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:3px}
+  .seg-btn{height:26px;padding:0 12px;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--color-text-secondary);font-family:var(--font-sans)}
+  .seg-btn.on{background:var(--color-background-primary);color:var(--color-text-primary);border:0.5px solid var(--color-border-tertiary)}
+
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  thead tr{background:var(--color-background-secondary)}
+  th{padding:9px 14px;text-align:left;font-size:11px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.05em;text-transform:uppercase;border-bottom:0.5px solid var(--color-border-tertiary)}
+  td{padding:11px 14px;font-size:12.5px;color:var(--color-text-primary);border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--color-background-secondary)}
+  .c0{width:42px}.c1{width:14%}.c2{width:18%}.c3{width:20%}.c4{width:13%}.c5{width:12%}.c6{width:100px}
+
+  .ref-cell{display:flex;flex-direction:column}
+  .ref-id{font-size:12px;font-weight:500;color:#185FA5}
+  .ref-type{font-size:11px;color:var(--color-text-tertiary)}
+  .lot-cell{display:flex;align-items:center;gap:7px}
+  .lot-pill{display:inline-flex;align-items:center;justify-content:center;width:28px;height:22px;border-radius:5px;background:#E6F1FB;font-size:10px;font-weight:500;color:#0C447C;flex-shrink:0}
+  .owner-cell{display:flex;align-items:center;gap:7px}
+  .ow-av{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;flex-shrink:0}
+  .amt{font-size:13px;font-weight:500}
+  .amt-g{color:#27500A}
+  .amt-r{color:#A32D2D}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px}
+  .b-paye{background:#EAF3DE;color:#27500A}
+  .b-att{background:#FAEEDA;color:#633806}
+  .b-ret{background:#FCEBEB;color:#791F1F}
+  .b-part{background:#E6F1FB;color:#0C447C}
+  .b-dot{width:5px;height:5px;border-radius:50%}
+  .bd-g{background:#3B6D11}
+  .bd-a{background:#BA7517}
+  .bd-r{background:#E24B4A}
+  .bd-b{background:#185FA5}
+
+  .acts{display:flex;align-items:center;gap:4px}
+  .ab{width:26px;height:26px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ab svg{width:12px;height:12px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .pg-row{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:0.5px solid var(--color-border-tertiary)}
+  .pg-info{font-size:11px;color:var(--color-text-tertiary)}
+  .pg-btns{display:flex;align-items:center;gap:3px}
+  .pb{width:27px;height:27px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--color-text-secondary);cursor:pointer}
+  .pb.on{background:#1A56DB;color:#fff;border-color:#1A56DB;font-weight:500}
+  .pb svg{width:11px;height:11px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<div class="d">
+  <div class="sb">
+    <div class="sb-hd">
+      <div class="lb"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="lname">Coprogest<span>Administration</span></div>
+    </div>
+    <div class="snav">
+      <div class="sg-lbl">Principal</div>
+      <div class="si"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="si-lbl">Tableau de bord</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="si-lbl">Immeubles</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span class="si-lbl">Lots</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Finances</div>
+      <div class="si on"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg><span class="si-lbl">Paiements</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="si-lbl">Documents</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Gestion</div>
+      <div class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg><span class="si-lbl">Incidents</span><span class="sbadge">4</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="si-lbl">Messages</span><span class="sbadge">7</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="si-lbl">Résidents</span></div>
+    </div>
+    <div class="su">
+      <div class="su-av">AS</div>
+      <div><div class="su-name">Ahmed Syndic</div><div class="su-role">Administrateur</div></div>
+    </div>
+  </div>
+
+  <div class="tb">
+    <div class="tb-ttl">Paiements et charges</div>
+    <div class="tb-bc">
+      <span>Finances</span>
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="cur">Paiements</span>
+    </div>
+    <div style="flex:1"></div>
+    <div class="tb-icon">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <div class="nd"></div>
+    </div>
+    <div class="tb-av">AS</div>
+  </div>
+
+  <div class="mn">
+
+    <div class="ph">
+      <div>
+        <div class="ph-ttl">Paiements et charges</div>
+        <div class="ph-sub">Suivi des règlements et appels de fonds — mars 2026</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-add" style="background:var(--color-background-primary);color:var(--color-text-primary);border:0.5px solid var(--color-border-secondary)">
+          <svg style="stroke:var(--color-text-secondary)" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exporter
+        </button>
+        <button class="btn-add">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nouveau paiement
+        </button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="sc">
+        <div class="sc-top">
+          <div class="sc-icon ic-gr"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span class="sc-badge bg-up">+12%</span>
+        </div>
+        <div class="sc-num">48 200 DH</div>
+        <div class="sc-lbl">Total reçu ce mois</div>
+      </div>
+      <div class="sc">
+        <div class="sc-top">
+          <div class="sc-icon ic-am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <span class="sc-badge bg-warn">8 lots</span>
+        </div>
+        <div class="sc-num">12 400 DH</div>
+        <div class="sc-lbl">En attente</div>
+      </div>
+      <div class="sc">
+        <div class="sc-top">
+          <div class="sc-icon ic-re"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <span class="sc-badge bg-dn">3 lots</span>
+        </div>
+        <div class="sc-num">4 800 DH</div>
+        <div class="sc-lbl">En retard</div>
+      </div>
+      <div class="sc">
+        <div class="sc-top">
+          <div class="sc-icon ic-bl"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg></div>
+          <span class="sc-badge" style="background:#E6F1FB;color:#0C447C">Mars</span>
+        </div>
+        <div class="sc-num">65 400 DH</div>
+        <div class="sc-lbl">Budget prévisionnel</div>
+      </div>
+    </div>
+
+    <div class="mid">
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-ttl">Collecte mensuelle — 2026</span>
+          <div class="legend">
+            <div class="li"><div class="ld" style="background:#185FA5"></div>Payé</div>
+            <div class="li"><div class="ld" style="background:#B5D4F4"></div>Prévu</div>
+          </div>
+        </div>
+        <div class="chart-area">
+          <div class="bar-g"><div class="bar-a" style="height:80px"></div><div class="bar-lbl">Jan</div></div>
+          <div class="bar-g"><div class="bar-a" style="height:68px"></div><div class="bar-lbl">Fév</div></div>
+          <div class="bar-g"><div class="bar-a" style="height:96px"></div><div class="bar-lbl">Mar</div></div>
+          <div class="bar-g"><div class="bar-b" style="height:55px"></div><div class="bar-lbl">Avr</div></div>
+          <div class="bar-g"><div class="bar-b" style="height:55px"></div><div class="bar-lbl">Mai</div></div>
+          <div class="bar-g"><div class="bar-b" style="height:55px"></div><div class="bar-lbl">Jun</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Répartition des statuts</span></div>
+        <div class="donut-wrap">
+          <svg class="donut-svg" viewBox="0 0 110 110">
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#EAF3DE" stroke-width="16"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#185FA5" stroke-width="16" stroke-dasharray="152 100" stroke-dashoffset="25" transform="rotate(-90 55 55)"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#EF9F27" stroke-width="16" stroke-dasharray="50 202" stroke-dashoffset="-127" transform="rotate(-90 55 55)"/>
+            <circle cx="55" cy="55" r="40" fill="none" stroke="#E24B4A" stroke-width="16" stroke-dasharray="19 233" stroke-dashoffset="-177" transform="rotate(-90 55 55)"/>
+            <text x="55" y="51" text-anchor="middle" font-size="14" font-weight="500" fill="var(--color-text-primary)" font-family="var(--font-sans)">74%</text>
+            <text x="55" y="63" text-anchor="middle" font-size="9" fill="var(--color-text-tertiary)" font-family="var(--font-sans)">collecté</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#185FA5"></div>Payé</div><div class="dl-val">74%</div></div>
+            <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#EF9F27"></div>En attente</div><div class="dl-val">19%</div></div>
+            <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#E24B4A"></div>En retard</div><div class="dl-val">7%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tcard">
+      <div class="toolbar">
+        <div class="srch">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Rechercher un paiement…</span>
+        </div>
+        <div class="seg">
+          <button class="seg-btn on">Tous</button>
+          <button class="seg-btn">Payé</button>
+          <button class="seg-btn">En attente</button>
+          <button class="seg-btn">En retard</button>
+        </div>
+        <div class="flt active">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Mars 2026
+        </div>
+        <div class="flt">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Immeuble
+        </div>
+        <div class="tc">32 paiements</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th class="c0">#</th>
+            <th class="c1">Référence</th>
+            <th class="c2">Lot</th>
+            <th class="c3">Résident</th>
+            <th class="c4">Date</th>
+            <th class="c5">Montant</th>
+            <th style="width:12%">Statut</th>
+            <th class="c6">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">01</td>
+            <td><div class="ref-cell"><span class="ref-id">PAY-2603</span><span class="ref-type">Charges copro.</span></div></td>
+            <td><div class="lot-cell"><div class="lot-pill">A07</div><span style="font-size:12px;color:var(--color-text-secondary)">Al Andalous</span></div></td>
+            <td><div class="owner-cell"><div class="ow-av" style="background:#E6F1FB;color:#185FA5">MA</div><span style="font-size:12px">M. Alaoui</span></div></td>
+            <td style="color:var(--color-text-secondary);font-size:12px">01/03/2026</td>
+            <td><span class="amt amt-g">+1 200 DH</span></td>
+            <td><span class="badge b-paye"><div class="b-dot bd-g"></div>Payé</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">02</td>
+            <td><div class="ref-cell"><span class="ref-id">PAY-2602</span><span class="ref-type">Charges copro.</span></div></td>
+            <td><div class="lot-cell"><div class="lot-pill">B14</div><span style="font-size:12px;color:var(--color-text-secondary)">Les Pins</span></div></td>
+            <td><div class="owner-cell"><div class="ow-av" style="background:#EAF3DE;color:#3B6D11">SB</div><span style="font-size:12px">Mme Benali</span></div></td>
+            <td style="color:var(--color-text-secondary);font-size:12px">28/02/2026</td>
+            <td><span class="amt amt-g">+950 DH</span></td>
+            <td><span class="badge b-paye"><div class="b-dot bd-g"></div>Payé</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">03</td>
+            <td><div class="ref-cell"><span class="ref-id">PAY-2601</span><span class="ref-type">Appel de fonds</span></div></td>
+            <td><div class="lot-cell"><div class="lot-pill">A03</div><span style="font-size:12px;color:var(--color-text-secondary)">Al Andalous</span></div></td>
+            <td><div class="owner-cell"><div class="ow-av" style="background:#FAEEDA;color:#854F0B">KO</div><span style="font-size:12px">M. Ouahbi</span></div></td>
+            <td style="color:var(--color-text-secondary);font-size:12px">01/03/2026</td>
+            <td><span class="amt" style="color:var(--color-text-primary)">800 DH</span></td>
+            <td><span class="badge b-att"><div class="b-dot bd-a"></div>En attente</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">04</td>
+            <td><div class="ref-cell"><span class="ref-id">PAY-2598</span><span class="ref-type">Charges copro.</span></div></td>
+            <td><div class="lot-cell"><div class="lot-pill">C01</div><span style="font-size:12px;color:var(--color-text-secondary)">Nour</span></div></td>
+            <td><div class="owner-cell"><div class="ow-av" style="background:#EEEDFE;color:#534AB7">HM</div><span style="font-size:12px">M. Hamdouni</span></div></td>
+            <td style="color:var(--color-text-secondary);font-size:12px">15/02/2026</td>
+            <td><span class="amt amt-g">+1 800 DH</span></td>
+            <td><span class="badge b-paye"><div class="b-dot bd-g"></div>Payé</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">05</td>
+            <td><div class="ref-cell"><span class="ref-id">PAY-2591</span><span class="ref-type">Charges copro.</span></div></td>
+            <td><div class="lot-cell"><div class="lot-pill">B09</div><span style="font-size:12px;color:var(--color-text-secondary)">Les Pins</span></div></td>
+            <td><div class="owner-cell"><div class="ow-av" style="background:#FCEBEB;color:#A32D2D">NF</div><span style="font-size:12px">Mme Fassi</span></div></td>
+            <td style="color:var(--color-text-secondary);font-size:12px">01/02/2026</td>
+            <td><span class="amt amt-r">1 200 DH</span></td>
+            <td><span class="badge b-ret"><div class="b-dot bd-r"></div>En retard</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">06</td>
+            <td><div class="ref-cell"><span class="ref-id">PAY-2587</span><span class="ref-type">Appel de fonds</span></div></td>
+            <td><div class="lot-cell"><div class="lot-pill">P11</div><span style="font-size:12px;color:var(--color-text-secondary)">Al Andalous</span></div></td>
+            <td><div class="owner-cell"><div class="ow-av" style="background:#E6F1FB;color:#185FA5">RB</div><span style="font-size:12px">M. Berrada</span></div></td>
+            <td style="color:var(--color-text-secondary);font-size:12px">01/03/2026</td>
+            <td><span class="amt" style="color:var(--color-text-primary)">600 DH</span></td>
+            <td><span class="badge b-part"><div class="b-dot bd-b"></div>Partiel</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div></div></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="pg-row">
+        <div class="pg-info">Affichage 1–6 sur 32 paiements</div>
+        <div class="pg-btns">
+          <div class="pb"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <div class="pb on">1</div>
+          <div class="pb">2</div>
+          <div class="pb">3</div>
+          <div class="pb" style="font-size:13px;color:var(--color-text-tertiary)">…</div>
+          <div class="pb">6</div>
+          <div class="pb"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

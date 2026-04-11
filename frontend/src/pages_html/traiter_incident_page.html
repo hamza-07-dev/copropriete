@@ -1,0 +1,417 @@
+
+<style>
+  .d{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;min-height:900px;font-family:var(--font-sans);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-tertiary)}
+  .sb{grid-row:1/3;background:#0F1F3D;display:flex;flex-direction:column}
+  .sb-hd{padding:18px 20px 16px;display:flex;align-items:center;gap:9px;border-bottom:0.5px solid rgba(255,255,255,.07)}
+  .lb{width:32px;height:32px;background:#1A56DB;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .lb svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lname{font-size:11px;font-weight:500;color:#fff;letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+  .lname span{display:block;font-weight:400;color:rgba(255,255,255,.38);font-size:10px;text-transform:none;letter-spacing:.02em}
+  .snav{flex:1;padding:12px 10px}
+  .sg-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 5px;font-weight:500}
+  .si{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:1px}
+  .si.on{background:rgba(26,86,219,.5)}
+  .si svg{width:14px;height:14px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .si.on svg{stroke:#93C5FD}
+  .si-lbl{font-size:12.5px;color:rgba(255,255,255,.45)}
+  .si.on .si-lbl{color:#fff;font-weight:500}
+  .sbadge{margin-left:auto;background:rgba(226,75,74,.3);color:#FCA5A5;font-size:10px;font-weight:500;padding:1px 6px;border-radius:10px;line-height:1.6}
+  .su{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px}
+  .su-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;flex-shrink:0}
+  .su-name{font-size:12px;font-weight:500;color:#fff}
+  .su-role{font-size:10px;color:rgba(255,255,255,.35)}
+
+  .tb{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;padding:0 24px;gap:10px}
+  .tb-ttl{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1}
+  .tb-bc{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-tertiary)}
+  .tb-bc svg{width:9px;height:9px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tb-bc .cur{color:var(--color-text-primary);font-weight:500}
+  .tb-icon{width:30px;height:30px;border-radius:8px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;position:relative}
+  .tb-icon svg{width:14px;height:14px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nd{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#E24B4A;border:1.5px solid var(--color-background-primary)}
+  .tb-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+
+  .mn{padding:22px;display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start}
+
+  .card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+  .card-hd{padding:14px 18px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:space-between}
+  .card-ttl{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+  .card-body{padding:16px 18px}
+  .sec-lbl{font-size:10px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px}
+
+  .inc-header{padding:16px 18px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .inc-ref-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .inc-id{font-size:12px;font-weight:500;color:#185FA5;background:#E6F1FB;padding:2px 9px;border-radius:10px}
+  .inc-cat{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:10px;background:#E6F1FB;color:#0C447C}
+  .inc-cat svg{width:11px;height:11px;stroke:#185FA5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .inc-prio{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:10px;background:#FCEBEB;color:#791F1F}
+  .prio-dot{width:5px;height:5px;border-radius:50%;background:#E24B4A}
+  .inc-title-big{font-size:16px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px}
+  .inc-loc-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-secondary)}
+  .inc-loc-row svg{width:12px;height:12px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sep{color:var(--color-border-secondary);margin:0 2px}
+
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border-top:0.5px solid var(--color-border-tertiary)}
+  .meta-item{padding:12px 18px;border-right:0.5px solid var(--color-border-tertiary)}
+  .meta-item:last-child{border-right:none}
+  .meta-lbl{font-size:11px;color:var(--color-text-tertiary);margin-bottom:4px}
+  .meta-val{font-size:12.5px;font-weight:500;color:var(--color-text-primary);display:flex;align-items:center;gap:6px}
+  .meta-av{width:20px;height:20px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;color:#185FA5;flex-shrink:0}
+
+  .desc-block{padding:14px 18px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .desc-text{font-size:13px;color:var(--color-text-secondary);line-height:1.65}
+
+  .status-section{padding:16px 18px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .status-flow{display:flex;align-items:center;gap:0;margin-top:10px}
+  .sf-step{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1}
+  .sf-circle{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid transparent}
+  .sf-circle svg{width:14px;height:14px;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .sf-done{background:#EAF3DE;border-color:#3B6D11}.sf-done svg{stroke:#3B6D11}
+  .sf-active{background:#1A56DB;border-color:#1A56DB}.sf-active svg{stroke:#fff}
+  .sf-todo{background:var(--color-background-secondary);border-color:var(--color-border-secondary)}.sf-todo svg{stroke:var(--color-text-tertiary)}
+  .sf-lbl{font-size:11px;font-weight:500;text-align:center;white-space:nowrap}
+  .sf-done-lbl{color:#3B6D11}
+  .sf-active-lbl{color:#1A56DB}
+  .sf-todo-lbl{color:var(--color-text-tertiary)}
+  .sf-line{flex:1;height:2px;margin-bottom:18px}
+  .sf-line-done{background:#3B6D11}
+  .sf-line-active{background:var(--color-border-secondary)}
+
+  .status-btns{display:flex;gap:8px;margin-top:14px}
+  .s-btn{flex:1;height:34px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--font-sans);border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-secondary);display:flex;align-items:center;justify-content:center;gap:5px}
+  .s-btn svg{width:12px;height:12px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .s-btn.active-btn{background:#1A56DB;border-color:#1A56DB;color:#fff}
+  .s-btn.resolve-btn{background:#EAF3DE;border-color:#C0DD97;color:#27500A}
+
+  .interv-section{padding:16px 18px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .fg label{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+  .sel-wrap{position:relative}
+  .sel-arr{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:12px;height:12px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .sel-mock{width:100%;height:36px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 28px 0 11px;font-size:13px;color:var(--color-text-primary);background:var(--color-background-secondary);display:flex;align-items:center;box-sizing:border-box}
+  .fi-sm{width:100%;height:36px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 11px;font-size:13px;color:var(--color-text-tertiary);background:var(--color-background-secondary);display:flex;align-items:center;box-sizing:border-box}
+  .fi-sm.has-val{color:var(--color-text-primary);background:var(--color-background-primary)}
+  .ta-sm{width:100%;min-height:72px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:9px 11px;font-size:13px;color:var(--color-text-secondary);background:var(--color-background-secondary);box-sizing:border-box;line-height:1.55;font-family:var(--font-sans)}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .interv-footer{display:flex;justify-content:flex-end;margin-top:4px}
+  .btn-interv{height:34px;padding:0 16px;border:none;border-radius:8px;background:#1A56DB;font-size:12.5px;font-weight:500;color:#fff;cursor:pointer;font-family:var(--font-sans);display:flex;align-items:center;gap:6px}
+  .btn-interv svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+  .timeline{padding:16px 18px;display:flex;flex-direction:column;gap:0}
+  .tl-item{display:flex;gap:12px;padding-bottom:16px;position:relative}
+  .tl-item:last-child{padding-bottom:0}
+  .tl-left{display:flex;flex-direction:column;align-items:center;gap:0;flex-shrink:0}
+  .tl-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid transparent}
+  .tl-dot svg{width:12px;height:12px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .td-enc{background:#E6F1FB;border-color:#B5D4F4}.td-enc svg{stroke:#185FA5}
+  .td-sig{background:#FAEEDA;border-color:#FAC775}.td-sig svg{stroke:#854F0B}
+  .td-res{background:#EAF3DE;border-color:#C0DD97}.td-res svg{stroke:#3B6D11}
+  .td-int{background:#EEEDFE;border-color:#AFA9EC}.td-int svg{stroke:#534AB7}
+  .td-msg{background:#F1EFE8;border-color:#D3D1C7}.td-msg svg{stroke:#5F5E5A}
+  .tl-line{width:1.5px;flex:1;background:var(--color-border-tertiary);margin-top:4px}
+  .tl-item:last-child .tl-line{display:none}
+  .tl-body{flex:1;padding-top:4px}
+  .tl-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:3px}
+  .tl-action{font-size:12.5px;font-weight:500;color:var(--color-text-primary)}
+  .tl-time{font-size:11px;color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0;margin-left:8px}
+  .tl-actor{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px}
+  .tl-note{font-size:12px;color:var(--color-text-secondary);background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:7px;padding:8px 10px;line-height:1.55}
+  .tl-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:1px 7px;border-radius:10px;margin-top:5px}
+  .tb-enc{background:#E6F1FB;color:#0C447C}
+  .tb-int{background:#EEEDFE;color:#3C3489}
+
+  .side-col{display:flex;flex-direction:column;gap:16px}
+  .info-row{display:flex;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .info-row:last-child{border-bottom:none}
+  .info-lbl{font-size:12px;color:var(--color-text-secondary)}
+  .info-val{font-size:12px;font-weight:500;color:var(--color-text-primary);text-align:right}
+  .info-val.blue{color:#185FA5}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px}
+  .b-enc{background:#E6F1FB;color:#0C447C}
+  .b-urg{background:#FCEBEB;color:#791F1F}
+  .b-plo{background:#E6F1FB;color:#0C447C}
+  .b-dot{width:5px;height:5px;border-radius:50%}
+
+  .prestaire-card{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:11px 13px;display:flex;align-items:center;gap:10px}
+  .pr-av{width:32px;height:32px;border-radius:50%;background:#EEEDFE;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#534AB7;flex-shrink:0}
+  .pr-name{font-size:12.5px;font-weight:500;color:var(--color-text-primary)}
+  .pr-role{font-size:11px;color:var(--color-text-secondary)}
+  .pr-phone{font-size:11px;color:#185FA5;margin-left:auto;font-weight:500}
+
+  .action-btns{display:flex;flex-direction:column;gap:7px}
+  .act-btn-full{width:100%;height:36px;border-radius:8px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:var(--font-sans);display:flex;align-items:center;justify-content:center;gap:7px;border:none}
+  .act-btn-full svg{width:13px;height:13px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn-resolve{background:#EAF3DE;color:#27500A}
+  .btn-resolve svg{stroke:#27500A}
+  .btn-notify{background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary)!important;color:var(--color-text-primary)}
+  .btn-notify svg{stroke:var(--color-text-secondary)}
+  .btn-close-inc{background:#FCEBEB;color:#791F1F}
+  .btn-close-inc svg{stroke:#A32D2D}
+</style>
+
+<div class="d">
+  <div class="sb">
+    <div class="sb-hd">
+      <div class="lb"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="lname">Coprogest<span>Administration</span></div>
+    </div>
+    <div class="snav">
+      <div class="sg-lbl">Principal</div>
+      <div class="si"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="si-lbl">Tableau de bord</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="si-lbl">Immeubles</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span class="si-lbl">Lots</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Finances</div>
+      <div class="si"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg><span class="si-lbl">Paiements</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="si-lbl">Documents</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Gestion</div>
+      <div class="si on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg><span class="si-lbl">Incidents</span><span class="sbadge">4</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="si-lbl">Messages</span><span class="sbadge">7</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="si-lbl">Résidents</span></div>
+    </div>
+    <div class="su">
+      <div class="su-av">AS</div>
+      <div><div class="su-name">Ahmed Syndic</div><div class="su-role">Administrateur</div></div>
+    </div>
+  </div>
+
+  <div class="tb">
+    <div class="tb-ttl">Traiter l'incident</div>
+    <div class="tb-bc">
+      <span>Incidents</span>
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="cur">INC-0042 — En cours</span>
+    </div>
+    <div style="flex:1"></div>
+    <div class="tb-icon">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <div class="nd"></div>
+    </div>
+    <div class="tb-av">AS</div>
+  </div>
+
+  <div class="mn">
+    <div style="display:flex;flex-direction:column;gap:16px">
+
+      <div class="card">
+        <div class="inc-header">
+          <div class="inc-ref-row">
+            <span class="inc-id">INC-0042</span>
+            <span class="inc-cat"><svg viewBox="0 0 24 24"><path d="M12 22a8 8 0 0 1-8-8c0-4 4-10 8-14 4 4 8 10 8 14a8 8 0 0 1-8 8z"/></svg>Plomberie</span>
+            <span class="inc-prio"><div class="prio-dot"></div>Urgente</span>
+          </div>
+          <div class="inc-title-big">Fuite d'eau — salle de bain principale</div>
+          <div class="inc-loc-row">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Résidence Al Andalous
+            <span class="sep">·</span>
+            <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Lot A07 — Étage 3
+          </div>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="meta-lbl">Déclaré par</div>
+            <div class="meta-val"><div class="meta-av">MA</div>M. Alaoui</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-lbl">Date de signalement</div>
+            <div class="meta-val">12/03/2026 à 09:14</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-lbl">Temps écoulé</div>
+            <div class="meta-val" style="color:#A32D2D">12 jours</div>
+          </div>
+        </div>
+        <div class="desc-block">
+          <div class="sec-lbl">Description</div>
+          <div class="desc-text">Une fuite est apparue sous le lavabo de la salle de bain principale. L'eau s'accumule sur le carrelage et risque d'endommager le plafond du lot en dessous (Lot A06). Une intervention rapide est nécessaire pour éviter des dégâts supplémentaires.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Changer le statut</span></div>
+        <div class="card-body">
+          <div class="status-flow">
+            <div class="sf-step">
+              <div class="sf-circle sf-done"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span class="sf-lbl sf-done-lbl">Signalé</span>
+            </div>
+            <div class="sf-line sf-line-done"></div>
+            <div class="sf-step">
+              <div class="sf-circle sf-active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <span class="sf-lbl sf-active-lbl">En cours</span>
+            </div>
+            <div class="sf-line sf-line-active"></div>
+            <div class="sf-step">
+              <div class="sf-circle sf-todo"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+              <span class="sf-lbl sf-todo-lbl">En intervention</span>
+            </div>
+            <div class="sf-line sf-line-active"></div>
+            <div class="sf-step">
+              <div class="sf-circle sf-todo"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span class="sf-lbl sf-todo-lbl">Résolu</span>
+            </div>
+          </div>
+          <div class="status-btns">
+            <button class="s-btn">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Signalé
+            </button>
+            <button class="s-btn active-btn">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              En cours
+            </button>
+            <button class="s-btn">
+              <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              En intervention
+            </button>
+            <button class="s-btn resolve-btn">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              Résolu
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Ajouter une intervention</span></div>
+        <div class="interv-section">
+          <div class="fg">
+            <label>Prestataire</label>
+            <div class="sel-wrap">
+              <div class="sel-mock">Plomberie Tazi & Fils — Fès</div>
+              <svg class="sel-arr" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="g2">
+            <div class="fg">
+              <label>Date d'intervention</label>
+              <div class="fi-sm has-val">24/03/2026</div>
+            </div>
+            <div class="fg">
+              <label>Coût estimé</label>
+              <div class="fi-sm" style="color:var(--color-text-tertiary)">0 DH</div>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Notes de l'intervention</label>
+            <div class="ta-sm">Remplacement du joint sous le siphon du lavabo. Vérification des canalisations avoisinantes. Aucune infiltration détectée dans le mur.</div>
+          </div>
+          <div class="interv-footer">
+            <button class="btn-interv">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Enregistrer l'intervention
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Historique</span></div>
+        <div class="timeline">
+
+          <div class="tl-item">
+            <div class="tl-left">
+              <div class="tl-dot td-int"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-body">
+              <div class="tl-header"><span class="tl-action">Intervention planifiée</span><span class="tl-time">Aujourd'hui · 10:32</span></div>
+              <div class="tl-actor">Par Ahmed Syndic</div>
+              <div class="tl-note">Prestataire Plomberie Tazi & Fils affecté. Intervention prévue le 24/03/2026.</div>
+              <span class="tl-badge tb-int">Prestataire assigné</span>
+            </div>
+          </div>
+
+          <div class="tl-item">
+            <div class="tl-left">
+              <div class="tl-dot td-enc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-body">
+              <div class="tl-header"><span class="tl-action">Statut passé à "En cours"</span><span class="tl-time">14/03 · 14:05</span></div>
+              <div class="tl-actor">Par Ahmed Syndic</div>
+              <span class="tl-badge tb-enc">En cours</span>
+            </div>
+          </div>
+
+          <div class="tl-item">
+            <div class="tl-left">
+              <div class="tl-dot td-msg"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-body">
+              <div class="tl-header"><span class="tl-action">Commentaire ajouté</span><span class="tl-time">13/03 · 09:20</span></div>
+              <div class="tl-actor">M. Alaoui (Déclarant)</div>
+              <div class="tl-note">La fuite s'est aggravée, des traces d'humidité apparaissent maintenant sur le plafond du Lot A06.</div>
+            </div>
+          </div>
+
+          <div class="tl-item">
+            <div class="tl-left">
+              <div class="tl-dot td-sig"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+            </div>
+            <div class="tl-body">
+              <div class="tl-header"><span class="tl-action">Incident déclaré</span><span class="tl-time">12/03 · 09:14</span></div>
+              <div class="tl-actor">M. Alaoui (Lot A07)</div>
+              <div class="tl-note">Fuite d'eau détectée sous le lavabo de la salle de bain. Signalement initial avec 2 photos jointes.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <div class="side-col">
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Résumé</span></div>
+        <div class="card-body" style="padding:12px 16px">
+          <div class="info-row"><span class="info-lbl">Référence</span><span class="info-val blue">INC-0042</span></div>
+          <div class="info-row"><span class="info-lbl">Statut</span><span class="info-val"><span class="badge b-enc"><div class="b-dot" style="background:#378ADD"></div>En cours</span></span></div>
+          <div class="info-row"><span class="info-lbl">Priorité</span><span class="info-val"><span class="badge b-urg"><div class="b-dot" style="background:#E24B4A"></div>Urgente</span></span></div>
+          <div class="info-row"><span class="info-lbl">Catégorie</span><span class="info-val"><span class="badge b-plo"><div class="b-dot" style="background:#185FA5"></div>Plomberie</span></span></div>
+          <div class="info-row"><span class="info-lbl">Déclaré par</span><span class="info-val">M. Alaoui</span></div>
+          <div class="info-row"><span class="info-lbl">Lot</span><span class="info-val">A07 · Al Andalous</span></div>
+          <div class="info-row"><span class="info-lbl">Ouvert depuis</span><span class="info-val" style="color:#A32D2D">12 jours</span></div>
+          <div class="info-row" style="border:none"><span class="info-lbl">Interventions</span><span class="info-val">1 planifiée</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Prestataire assigné</span></div>
+        <div class="card-body" style="padding:12px 16px">
+          <div class="prestaire-card">
+            <div class="pr-av">PT</div>
+            <div>
+              <div class="pr-name">Tazi & Fils</div>
+              <div class="pr-role">Plomberie · Fès</div>
+            </div>
+            <span class="pr-phone">+212 661 88 77 66</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Actions</span></div>
+        <div class="card-body" style="padding:12px 16px">
+          <div class="action-btns">
+            <button class="act-btn-full btn-resolve">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              Marquer comme résolu
+            </button>
+            <button class="act-btn-full btn-notify" style="border:0.5px solid var(--color-border-secondary)">
+              <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Notifier le résident
+            </button>
+            <button class="act-btn-full btn-close-inc">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+              Clôturer l'incident
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

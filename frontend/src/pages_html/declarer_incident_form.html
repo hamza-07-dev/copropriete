@@ -1,0 +1,320 @@
+
+<style>
+  .d{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;min-height:760px;font-family:var(--font-sans);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-tertiary)}
+  .sb{grid-row:1/3;background:#0F1F3D;display:flex;flex-direction:column}
+  .sb-hd{padding:18px 20px 16px;display:flex;align-items:center;gap:9px;border-bottom:0.5px solid rgba(255,255,255,.07)}
+  .lb{width:32px;height:32px;background:#1A56DB;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .lb svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lname{font-size:11px;font-weight:500;color:#fff;letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+  .lname span{display:block;font-weight:400;color:rgba(255,255,255,.38);font-size:10px;text-transform:none;letter-spacing:.02em}
+  .snav{flex:1;padding:12px 10px}
+  .sg-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 5px;font-weight:500}
+  .si{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:1px}
+  .si.on{background:rgba(26,86,219,.5)}
+  .si svg{width:14px;height:14px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .si.on svg{stroke:#93C5FD}
+  .si-lbl{font-size:12.5px;color:rgba(255,255,255,.45)}
+  .si.on .si-lbl{color:#fff;font-weight:500}
+  .sbadge{margin-left:auto;background:rgba(226,75,74,.3);color:#FCA5A5;font-size:10px;font-weight:500;padding:1px 6px;border-radius:10px;line-height:1.6}
+  .su{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px}
+  .su-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;flex-shrink:0}
+  .su-name{font-size:12px;font-weight:500;color:#fff}
+  .su-role{font-size:10px;color:rgba(255,255,255,.35)}
+
+  .tb{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;padding:0 24px;gap:10px}
+  .tb-ttl{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1}
+  .tb-bc{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-tertiary)}
+  .tb-bc svg{width:9px;height:9px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tb-bc .cur{color:var(--color-text-primary);font-weight:500}
+  .tb-icon{width:30px;height:30px;border-radius:8px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;position:relative}
+  .tb-icon svg{width:14px;height:14px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nd{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#E24B4A;border:1.5px solid var(--color-background-primary)}
+  .tb-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+
+  .mn{padding:24px;display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+
+  .form-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+  .fc-hd{padding:18px 22px 16px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;gap:11px}
+  .fc-icon{width:36px;height:36px;border-radius:9px;background:#FCEBEB;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .fc-icon svg{width:16px;height:16px;stroke:#A32D2D;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .fc-title{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+  .fc-sub{font-size:12px;color:var(--color-text-secondary);margin-top:1px}
+  .fc-body{padding:20px 22px;display:flex;flex-direction:column;gap:18px}
+
+  .sec-lbl{font-size:10px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px}
+  .fg{display:flex;flex-direction:column;gap:5px}
+  .fg label{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+  .fg .hint{font-size:11px;color:var(--color-text-tertiary);margin-top:2px}
+
+  .iw{position:relative}
+  .iw svg.ii{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:13px;height:13px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .fi{width:100%;height:38px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 12px 0 34px;font-family:var(--font-sans);font-size:13px;color:var(--color-text-primary);background:var(--color-background-secondary);box-sizing:border-box}
+  .fi.focused{border-color:#1A56DB;background:var(--color-background-primary);box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+  .sel-wrap{position:relative}
+  .sel-arr{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .sel-mock{width:100%;height:38px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 30px 0 11px;font-family:var(--font-sans);font-size:13px;color:var(--color-text-tertiary);background:var(--color-background-secondary);display:flex;align-items:center;box-sizing:border-box}
+  .sel-mock.filled{color:var(--color-text-primary);background:var(--color-background-primary);border-color:var(--color-border-secondary)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  .cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px}
+  .cat-opt{border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:10px 10px 9px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;cursor:pointer;background:var(--color-background-secondary)}
+  .cat-opt.sel{border:2px solid #1A56DB;background:#E6F1FB}
+  .co-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+  .co-icon svg{width:13px;height:13px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .cat-opt:not(.sel) .co-icon{background:var(--color-background-primary)}
+  .cat-opt:not(.sel) .co-icon svg{stroke:var(--color-text-secondary)}
+  .cat-opt.sel .co-icon{background:#1A56DB}
+  .cat-opt.sel .co-icon svg{stroke:#fff}
+  .co-name{font-size:11px;font-weight:500;color:var(--color-text-secondary)}
+  .cat-opt.sel .co-name{color:#0C447C}
+
+  .prio-row{display:flex;gap:8px}
+  .prio-opt{flex:1;height:34px;border:0.5px solid var(--color-border-secondary);border-radius:8px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:500;cursor:pointer;background:var(--color-background-secondary);color:var(--color-text-secondary)}
+  .prio-dot{width:6px;height:6px;border-radius:50%}
+  .p-urg.sel{border-color:#F7C1C1;background:#FCEBEB;color:#791F1F}
+  .p-hau.sel{border-color:#FAC775;background:#FAEEDA;color:#633806}
+  .p-nor.sel{border-color:#B5D4F4;background:#E6F1FB;color:#0C447C}
+  .p-bas.sel{border-color:#D3D1C7;background:#F1EFE8;color:#5F5E5A}
+
+  .textarea-mock{width:100%;min-height:100px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:10px 12px;font-family:var(--font-sans);font-size:13px;color:var(--color-text-primary);background:var(--color-background-primary);border-color:#1A56DB;box-shadow:0 0 0 3px rgba(26,86,219,.1);line-height:1.6;box-sizing:border-box;resize:none}
+  .char-count{text-align:right;font-size:11px;color:var(--color-text-tertiary);margin-top:4px}
+
+  .upload-zone{border:0.5px dashed var(--color-border-secondary);border-radius:8px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;background:var(--color-background-secondary)}
+  .uz-icon{width:32px;height:32px;border-radius:8px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center}
+  .uz-icon svg{width:14px;height:14px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .uz-text{font-size:12px;color:var(--color-text-secondary);text-align:center;line-height:1.5}
+  .uz-text span{color:#1A56DB;font-weight:500}
+  .uz-hint{font-size:11px;color:var(--color-text-tertiary)}
+
+  .divider{height:0.5px;background:var(--color-border-tertiary)}
+
+  .fc-ft{padding:16px 22px;border-top:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:space-between}
+  .btn-cancel{height:36px;padding:0 16px;border:0.5px solid var(--color-border-secondary);border-radius:8px;background:var(--color-background-primary);font-family:var(--font-sans);font-size:12.5px;color:var(--color-text-secondary);cursor:pointer;display:flex;align-items:center;gap:6px}
+  .btn-cancel svg{width:13px;height:13px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn-submit{height:36px;padding:0 20px;border:none;border-radius:8px;background:#1A56DB;font-family:var(--font-sans);font-size:12.5px;font-weight:500;color:#fff;cursor:pointer;display:flex;align-items:center;gap:7px}
+  .btn-submit svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .req-note{font-size:11px;color:var(--color-text-tertiary)}
+  .req{color:#E24B4A;margin-left:2px}
+
+  .side-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+  .sc-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px}
+  .tip-row{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .tip-row:last-child{border-bottom:none;padding-bottom:0}
+  .tip-icon{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .tip-icon svg{width:11px;height:11px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ti-bl{background:#E6F1FB}.ti-bl svg{stroke:#185FA5}
+  .ti-am{background:#FAEEDA}.ti-am svg{stroke:#854F0B}
+  .ti-gr{background:#EAF3DE}.ti-gr svg{stroke:#3B6D11}
+  .tip-text{font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+  .tip-text strong{font-weight:500;color:var(--color-text-primary);display:block;margin-bottom:1px}
+
+  .rec-inc{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+  .ri-lbl{font-size:10px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.06em;text-transform:uppercase}
+  .ri-item{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .ri-item:last-child{border-bottom:none;padding-bottom:0}
+  .ri-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .ri-title{font-size:12px;color:var(--color-text-primary);font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ri-status{font-size:10px;font-weight:500;padding:1px 6px;border-radius:10px;flex-shrink:0}
+  .rs-enc{background:#E6F1FB;color:#0C447C}
+  .rs-sig{background:#FAEEDA;color:#633806}
+</style>
+
+<div class="d">
+  <div class="sb">
+    <div class="sb-hd">
+      <div class="lb"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="lname">Coprogest<span>Administration</span></div>
+    </div>
+    <div class="snav">
+      <div class="sg-lbl">Principal</div>
+      <div class="si"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="si-lbl">Tableau de bord</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="si-lbl">Immeubles</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span class="si-lbl">Lots</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Finances</div>
+      <div class="si"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg><span class="si-lbl">Paiements</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="si-lbl">Documents</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Gestion</div>
+      <div class="si on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg><span class="si-lbl">Incidents</span><span class="sbadge">4</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="si-lbl">Messages</span><span class="sbadge">7</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="si-lbl">Résidents</span></div>
+    </div>
+    <div class="su">
+      <div class="su-av">AS</div>
+      <div><div class="su-name">Ahmed Syndic</div><div class="su-role">Administrateur</div></div>
+    </div>
+  </div>
+
+  <div class="tb">
+    <div class="tb-ttl">Déclarer un incident</div>
+    <div class="tb-bc">
+      <span>Incidents</span>
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="cur">Nouveau signalement</span>
+    </div>
+    <div style="flex:1"></div>
+    <div class="tb-icon">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <div class="nd"></div>
+    </div>
+    <div class="tb-av">AS</div>
+  </div>
+
+  <div class="mn">
+
+    <div class="form-card">
+      <div class="fc-hd">
+        <div class="fc-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div>
+          <div class="fc-title">Nouveau signalement d'incident</div>
+          <div class="fc-sub">Renseignez les informations pour alerter le syndic</div>
+        </div>
+      </div>
+
+      <div class="fc-body">
+
+        <div>
+          <div class="sec-lbl">Localisation</div>
+          <div class="grid2">
+            <div class="fg">
+              <label>Immeuble <span class="req">*</span></label>
+              <div class="sel-wrap">
+                <div class="sel-mock filled">Résidence Al Andalous</div>
+                <svg class="sel-arr" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+            <div class="fg">
+              <label>Lot / Espace <span class="req">*</span></label>
+              <div class="sel-wrap">
+                <div class="sel-mock filled">Lot A07 — Appartement</div>
+                <svg class="sel-arr" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-lbl">Catégorie</div>
+          <div class="cat-grid">
+            <div class="cat-opt sel">
+              <div class="co-icon"><svg viewBox="0 0 24 24"><path d="M12 22a8 8 0 0 1-8-8c0-4 4-10 8-14 4 4 8 10 8 14a8 8 0 0 1-8 8z"/></svg></div>
+              <span class="co-name">Plomberie</span>
+            </div>
+            <div class="cat-opt">
+              <div class="co-icon"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              <span class="co-name">Électricité</span>
+            </div>
+            <div class="cat-opt">
+              <div class="co-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+              <span class="co-name">Sécurité</span>
+            </div>
+            <div class="cat-opt">
+              <div class="co-icon"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+              <span class="co-name">Nettoyage</span>
+            </div>
+            <div class="cat-opt">
+              <div class="co-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+              <span class="co-name">Structure</span>
+            </div>
+            <div class="cat-opt">
+              <div class="co-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+              <span class="co-name">Divers</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-lbl">Priorité</div>
+          <div class="prio-row">
+            <div class="prio-opt p-urg"><div class="prio-dot" style="background:#E24B4A"></div>Urgente</div>
+            <div class="prio-opt p-hau sel"><div class="prio-dot" style="background:#EF9F27"></div>Haute</div>
+            <div class="prio-opt p-nor"><div class="prio-dot" style="background:#378ADD"></div>Normale</div>
+            <div class="prio-opt p-bas"><div class="prio-dot" style="background:#888780"></div>Basse</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-lbl">Détails</div>
+          <div class="fg" style="margin-bottom:14px">
+            <label>Titre de l'incident <span class="req">*</span></label>
+            <div class="iw">
+              <svg class="ii" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <div class="fi focused" style="display:flex;align-items:center;font-size:13px">Fuite d'eau dans la salle de bain</div>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Description <span class="req">*</span></label>
+            <div class="textarea-mock">Une fuite est apparue sous le lavabo de la salle de bain principale. L'eau s'accumule sur le carrelage et risque d'endommager le plafond du lot en dessous. Besoin d'une intervention rapide.</div>
+            <div class="char-count">187 / 500 caractères</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-lbl">Photos</div>
+          <div class="upload-zone">
+            <div class="uz-icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+            <div class="uz-text"><span>Cliquer pour importer</span> ou glisser-déposer</div>
+            <div class="uz-hint">PNG, JPG jusqu'à 5 Mo — max 3 photos</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="fc-ft">
+        <div class="req-note">Les champs marqués <span class="req">*</span> sont obligatoires</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-cancel">
+            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            Annuler
+          </button>
+          <button class="btn-submit">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Soumettre le signalement
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="side-card">
+        <div>
+          <div class="sc-title">Conseils pour un bon signalement</div>
+        </div>
+        <div>
+          <div class="tip-row">
+            <div class="tip-icon ti-bl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+            <div class="tip-text"><strong>Soyez précis</strong>Indiquez l'emplacement exact et décrivez le problème clairement.</div>
+          </div>
+          <div class="tip-row">
+            <div class="tip-icon ti-am"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+            <div class="tip-text"><strong>Ajoutez des photos</strong>Une image vaut mieux qu'une description. Elles aident le prestataire à préparer son intervention.</div>
+          </div>
+          <div class="tip-row">
+            <div class="tip-icon ti-gr"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div class="tip-text"><strong>Choisissez la bonne priorité</strong>Réservez "Urgente" aux situations présentant un risque immédiat.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-card" style="padding:14px 16px">
+        <div class="sc-title">Incidents similaires récents</div>
+        <div class="rec-inc">
+          <div class="ri-lbl">Dans votre immeuble</div>
+          <div class="ri-item">
+            <div class="ri-dot" style="background:#378ADD"></div>
+            <div class="ri-title">Fuite robinet cuisine</div>
+            <span class="ri-status rs-enc">En cours</span>
+          </div>
+          <div class="ri-item">
+            <div class="ri-dot" style="background:#EF9F27"></div>
+            <div class="ri-title">Dégât des eaux — cave</div>
+            <span class="ri-status rs-sig">Signalé</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

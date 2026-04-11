@@ -1,0 +1,245 @@
+
+<style>
+  .d{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;min-height:720px;font-family:var(--font-sans);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-tertiary)}
+  .sb{grid-row:1/3;background:#0F1F3D;display:flex;flex-direction:column}
+  .sb-hd{padding:18px 20px 16px;display:flex;align-items:center;gap:9px;border-bottom:0.5px solid rgba(255,255,255,.07)}
+  .lb{width:32px;height:32px;background:#1A56DB;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .lb svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lname{font-size:11px;font-weight:500;color:#fff;letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+  .lname span{display:block;font-weight:400;color:rgba(255,255,255,.38);font-size:10px;text-transform:none;letter-spacing:.02em}
+  .snav{flex:1;padding:12px 10px}
+  .sg-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 5px;font-weight:500}
+  .si{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:1px;cursor:pointer}
+  .si.on{background:rgba(26,86,219,.5)}
+  .si svg{width:14px;height:14px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .si.on svg{stroke:#93C5FD}
+  .si-lbl{font-size:12.5px;color:rgba(255,255,255,.45)}
+  .si.on .si-lbl{color:#fff;font-weight:500}
+  .sbadge{margin-left:auto;background:rgba(226,75,74,.3);color:#FCA5A5;font-size:10px;font-weight:500;padding:1px 6px;border-radius:10px;line-height:1.6}
+  .su{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px}
+  .su-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;flex-shrink:0}
+  .su-name{font-size:12px;font-weight:500;color:#fff}
+  .su-role{font-size:10px;color:rgba(255,255,255,.35)}
+
+  .tb{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;padding:0 24px;gap:10px}
+  .tb-ttl{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1}
+  .tb-bc{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-tertiary);margin-right:6px}
+  .tb-bc svg{width:9px;height:9px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tb-bc .cur{color:var(--color-text-primary);font-weight:500}
+  .tb-icon{width:30px;height:30px;border-radius:8px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;position:relative}
+  .tb-icon svg{width:14px;height:14px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nd{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#E24B4A;border:1.5px solid var(--color-background-primary)}
+  .tb-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+
+  .mn{padding:22px;display:flex;flex-direction:column;gap:18px}
+
+  .ph{display:flex;align-items:flex-end;justify-content:space-between}
+  .ph-ttl{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px}
+  .ph-sub{font-size:12px;color:var(--color-text-secondary)}
+  .btn-add{display:inline-flex;align-items:center;gap:7px;background:#1A56DB;color:#fff;border:none;border-radius:8px;padding:0 16px;height:36px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:var(--font-sans);letter-spacing:.01em}
+  .btn-add svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+  .stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .ms{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px 16px;display:flex;align-items:center;gap:12px}
+  .ms-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ms-icon svg{width:14px;height:14px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .i-bl{background:#E6F1FB}.i-bl svg{stroke:#185FA5}
+  .i-gr{background:#EAF3DE}.i-gr svg{stroke:#3B6D11}
+  .i-am{background:#FAEEDA}.i-am svg{stroke:#854F0B}
+  .ms-num{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+  .ms-lbl{font-size:11px;color:var(--color-text-secondary)}
+
+  .tcard{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+  .toolbar{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .srch{display:flex;align-items:center;gap:7px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:0 11px;height:32px;flex:1;max-width:260px}
+  .srch svg{width:12px;height:12px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .srch span{font-size:12px;color:var(--color-text-tertiary)}
+  .flt{display:flex;align-items:center;gap:6px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:0 11px;height:32px;font-size:12px;color:var(--color-text-secondary);cursor:pointer}
+  .flt svg{width:12px;height:12px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tc{margin-left:auto;font-size:11px;color:var(--color-text-tertiary)}
+
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  thead tr{background:var(--color-background-secondary)}
+  th{padding:9px 16px;text-align:left;font-size:11px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.05em;text-transform:uppercase;border-bottom:0.5px solid var(--color-border-tertiary)}
+  th.s{cursor:pointer}
+  th .arr{width:10px;height:10px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;margin-left:3px}
+  td{padding:11px 16px;font-size:12.5px;color:var(--color-text-primary);border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--color-background-secondary)}
+  .c0{width:44px}.c1{width:24%}.c2{width:30%}.c3{width:14%}.c4{width:14%}.c5{width:120px}
+
+  .bc{display:flex;align-items:center;gap:8px}
+  .bi{width:28px;height:28px;border-radius:7px;background:#E6F1FB;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .bi svg{width:13px;height:13px;stroke:#185FA5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .bn{font-size:12.5px;font-weight:500;color:var(--color-text-primary)}
+  .br{font-size:11px;color:var(--color-text-tertiary)}
+
+  .badge{display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px}
+  .b-act{background:#EAF3DE;color:#27500A}
+  .b-ina{background:#F1EFE8;color:#5F5E5A}
+  .b-wrk{background:#FAEEDA;color:#633806}
+
+  .acts{display:flex;align-items:center;gap:4px}
+  .ab{width:27px;height:27px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ab svg{width:12px;height:12px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ab.del{border-color:#F7C1C1}
+  .ab.del svg{stroke:#A32D2D}
+
+  .pg-row{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:0.5px solid var(--color-border-tertiary)}
+  .pg-info{font-size:11px;color:var(--color-text-tertiary)}
+  .pg-btns{display:flex;align-items:center;gap:3px}
+  .pb{width:27px;height:27px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--color-text-secondary);cursor:pointer}
+  .pb.on{background:#1A56DB;color:#fff;border-color:#1A56DB;font-weight:500}
+  .pb svg{width:11px;height:11px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<div class="d">
+
+  <div class="sb">
+    <div class="sb-hd">
+      <div class="lb"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="lname">Coprogest<span>Administration</span></div>
+    </div>
+    <div class="snav">
+      <div class="sg-lbl">Principal</div>
+      <div class="si"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="si-lbl">Tableau de bord</span></div>
+      <div class="si on"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="si-lbl">Immeubles</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span class="si-lbl">Lots</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Finances</div>
+      <div class="si"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg><span class="si-lbl">Paiements</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="si-lbl">Documents</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Gestion</div>
+      <div class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg><span class="si-lbl">Incidents</span><span class="sbadge">4</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="si-lbl">Messages</span><span class="sbadge">7</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="si-lbl">Résidents</span></div>
+    </div>
+    <div class="su">
+      <div class="su-av">AS</div>
+      <div><div class="su-name">Ahmed Syndic</div><div class="su-role">Administrateur</div></div>
+    </div>
+  </div>
+
+  <div class="tb">
+    <div class="tb-ttl">Gestion des immeubles</div>
+    <div class="tb-bc">
+      <span>Tableau de bord</span>
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="cur">Immeubles</span>
+    </div>
+    <div class="tb-icon">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <div class="nd"></div>
+    </div>
+    <div class="tb-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+    <div class="tb-av">AS</div>
+  </div>
+
+  <div class="mn">
+
+    <div class="ph">
+      <div>
+        <div class="ph-ttl">Immeubles</div>
+        <div class="ph-sub">Liste de tous les immeubles et résidences gérés</div>
+      </div>
+      <button class="btn-add">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Ajouter un immeuble
+      </button>
+    </div>
+
+    <div class="stat-row">
+      <div class="ms">
+        <div class="ms-icon i-bl"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+        <div><div class="ms-num">8</div><div class="ms-lbl">Total immeubles</div></div>
+      </div>
+      <div class="ms">
+        <div class="ms-icon i-gr"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div><div class="ms-num">187</div><div class="ms-lbl">Lots au total</div></div>
+      </div>
+      <div class="ms">
+        <div class="ms-icon i-am"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+        <div><div class="ms-num">1</div><div class="ms-lbl">En travaux</div></div>
+      </div>
+    </div>
+
+    <div class="tcard">
+      <div class="toolbar">
+        <div class="srch">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Rechercher un immeuble…</span>
+        </div>
+        <div class="flt">
+          <svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Statut
+        </div>
+        <div class="tc">8 résultats</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th class="c0">#</th>
+            <th class="c1 s">Nom de l'immeuble<svg class="arr" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg></th>
+            <th class="c2">Adresse</th>
+            <th class="c3 s">Nb. étages<svg class="arr" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></th>
+            <th class="c4">Statut</th>
+            <th class="c5">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">01</td>
+            <td><div class="bc"><div class="bi"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><div><div class="bn">Résidence Al Andalous</div><div class="br">IMM-001</div></div></div></td>
+            <td style="color:var(--color-text-secondary)">12 Av. Hassan II, Fès</td>
+            <td style="font-weight:500;text-align:center">6</td>
+            <td><span class="badge b-act">Actif</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div><div class="ab del"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">02</td>
+            <td><div class="bc"><div class="bi"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><div><div class="bn">Résidence Les Pins</div><div class="br">IMM-002</div></div></div></td>
+            <td style="color:var(--color-text-secondary)">7 Rue Ibn Battouta, Fès</td>
+            <td style="font-weight:500;text-align:center">4</td>
+            <td><span class="badge b-act">Actif</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div><div class="ab del"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">03</td>
+            <td><div class="bc"><div class="bi" style="background:#FAEEDA"><svg viewBox="0 0 24 24" style="stroke:#854F0B"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><div><div class="bn">Complexe Al Farah</div><div class="br">IMM-003</div></div></div></td>
+            <td style="color:var(--color-text-secondary)">45 Blvd Mohammed V, Fès</td>
+            <td style="font-weight:500;text-align:center">8</td>
+            <td><span class="badge b-wrk">Travaux</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div><div class="ab del"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">04</td>
+            <td><div class="bc"><div class="bi"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><div><div class="bn">Résidence Nour</div><div class="br">IMM-004</div></div></div></td>
+            <td style="color:var(--color-text-secondary)">3 Rue Tarik Ibn Ziad, Meknès</td>
+            <td style="font-weight:500;text-align:center">5</td>
+            <td><span class="badge b-act">Actif</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div><div class="ab del"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div></div></td>
+          </tr>
+          <tr>
+            <td style="color:var(--color-text-tertiary);font-size:11px">05</td>
+            <td><div class="bc"><div class="bi" style="background:#F1EFE8"><svg viewBox="0 0 24 24" style="stroke:#5F5E5A"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><div><div class="bn">Bâtiment Ryad</div><div class="br">IMM-005</div></div></div></td>
+            <td style="color:var(--color-text-secondary)">18 Av. des FAR, Rabat</td>
+            <td style="font-weight:500;text-align:center">3</td>
+            <td><span class="badge b-ina">Inactif</span></td>
+            <td><div class="acts"><div class="ab"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="ab"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div><div class="ab del"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div></div></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="pg-row">
+        <div class="pg-info">Affichage 1–5 sur 8 résultats</div>
+        <div class="pg-btns">
+          <div class="pb"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <div class="pb on">1</div>
+          <div class="pb">2</div>
+          <div class="pb"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

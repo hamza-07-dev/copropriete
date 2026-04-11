@@ -1,0 +1,254 @@
+
+<style>
+  .wrap{font-family:var(--font-sans);display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;min-height:680px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+  .sb{grid-row:1/3;background:#0F1F3D;display:flex;flex-direction:column}
+  .sb-hd{padding:18px 20px 16px;display:flex;align-items:center;gap:9px;border-bottom:0.5px solid rgba(255,255,255,.07)}
+  .lb{width:32px;height:32px;background:#1A56DB;border-radius:7px;display:flex;align-items:center;justify-content:center}
+  .lb svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lname{font-size:11px;font-weight:500;color:#fff;letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+  .lname span{display:block;font-weight:400;color:rgba(255,255,255,.38);font-size:10px;text-transform:none;letter-spacing:.02em}
+  .snav{flex:1;padding:12px 10px}
+  .sg-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 5px;font-weight:500}
+  .si{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:1px}
+  .si.on{background:rgba(26,86,219,.5)}
+  .si svg{width:14px;height:14px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .si.on svg{stroke:#93C5FD}
+  .si-lbl{font-size:12.5px;color:rgba(255,255,255,.45)}
+  .si.on .si-lbl{color:#fff;font-weight:500}
+  .sbadge{margin-left:auto;background:rgba(226,75,74,.3);color:#FCA5A5;font-size:10px;font-weight:500;padding:1px 6px;border-radius:10px;line-height:1.6}
+  .su{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px}
+  .su-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;flex-shrink:0}
+  .su-name{font-size:12px;font-weight:500;color:#fff}
+  .su-role{font-size:10px;color:rgba(255,255,255,.35)}
+
+  .tb{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;padding:0 24px;gap:10px}
+  .tb-ttl{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1}
+  .tb-bc{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-tertiary)}
+  .tb-bc svg{width:9px;height:9px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tb-bc .cur{color:var(--color-text-primary);font-weight:500}
+  .tb-icon{width:30px;height:30px;border-radius:8px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;position:relative}
+  .tb-icon svg{width:14px;height:14px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nd{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#E24B4A;border:1.5px solid var(--color-background-primary)}
+  .tb-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+
+  .content{background:rgba(15,31,61,.38);display:flex;align-items:center;justify-content:center;padding:24px}
+
+  .modal{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);width:100%;max-width:520px;overflow:hidden}
+
+  .modal-hd{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 22px 18px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .mh-left{display:flex;align-items:center;gap:11px}
+  .mh-icon{width:36px;height:36px;border-radius:9px;background:#E6F1FB;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .mh-icon svg{width:16px;height:16px;stroke:#185FA5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .mh-title{font-size:15px;font-weight:500;color:var(--color-text-primary);margin-bottom:1px}
+  .mh-sub{font-size:12px;color:var(--color-text-secondary)}
+  .close-btn{width:28px;height:28px;border-radius:7px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  .close-btn svg{width:13px;height:13px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .modal-body{padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+
+  .section-label{font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+
+  .fg{margin-bottom:0}
+  .fg label{display:block;font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:5px}
+  .hint{font-size:11px;color:var(--color-text-tertiary);margin-top:4px}
+
+  .sel-wrap{position:relative}
+  .sel-wrap svg.arr{position:absolute;right:11px;top:50%;transform:translateY(-50%);width:13px;height:13px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .sel-mock{width:100%;height:38px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 32px 0 12px;font-family:var(--font-sans);font-size:13px;color:var(--color-text-primary);background:var(--color-background-secondary);display:flex;align-items:center}
+  .sel-mock.focused{border-color:#1A56DB;background:var(--color-background-primary);box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+  .sel-mock.placeholder{color:var(--color-text-tertiary)}
+
+  .lot-preview{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-top:8px}
+  .lot-badge{width:34px;height:34px;border-radius:8px;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;flex-shrink:0;letter-spacing:.02em}
+  .lp-name{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+  .lp-meta{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+  .lp-status{margin-left:auto;display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;background:#E6F1FB;color:#0C447C;flex-shrink:0}
+
+  .tenant-preview{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:11px 14px;display:flex;align-items:center;gap:11px;margin-top:8px}
+  .t-av{width:32px;height:32px;border-radius:50%;background:#EAF3DE;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#27500A;flex-shrink:0}
+  .t-name{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+  .t-meta{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+  .t-role{margin-left:auto;display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;background:#EAF3DE;color:#27500A;flex-shrink:0}
+
+  .date-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .date-input-mock{width:100%;height:38px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 12px;font-family:var(--font-sans);font-size:13px;color:var(--color-text-primary);background:var(--color-background-secondary);display:flex;align-items:center;justify-content:space-between}
+  .date-input-mock.filled{background:var(--color-background-primary);color:var(--color-text-primary)}
+  .date-input-mock.empty{color:var(--color-text-tertiary)}
+  .date-input-mock svg{width:13px;height:13px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+  .note-wrap{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:10px 12px;min-height:70px;font-size:13px;color:var(--color-text-tertiary)}
+
+  .divider{height:0.5px;background:var(--color-border-tertiary)}
+
+  .summary-box{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:12px 14px}
+  .sum-row{display:flex;align-items:center;justify-content:space-between;padding:3px 0}
+  .sum-lbl{font-size:12px;color:var(--color-text-secondary)}
+  .sum-val{font-size:12px;font-weight:500;color:var(--color-text-primary)}
+  .sum-val.blue{color:#185FA5}
+
+  .modal-ft{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:16px 22px;border-top:0.5px solid var(--color-border-tertiary)}
+  .btn-cancel{height:36px;padding:0 16px;border:0.5px solid var(--color-border-secondary);border-radius:8px;background:var(--color-background-primary);font-family:var(--font-sans);font-size:12.5px;color:var(--color-text-secondary);cursor:pointer}
+  .btn-save{height:36px;padding:0 18px;border:none;border-radius:8px;background:#1A56DB;font-family:var(--font-sans);font-size:12.5px;font-weight:500;color:#fff;cursor:pointer;display:flex;align-items:center;gap:7px}
+  .btn-save svg{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<div class="wrap">
+  <div class="sb">
+    <div class="sb-hd">
+      <div class="lb"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="lname">Coprogest<span>Administration</span></div>
+    </div>
+    <div class="snav">
+      <div class="sg-lbl">Principal</div>
+      <div class="si"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="si-lbl">Tableau de bord</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="si-lbl">Immeubles</span></div>
+      <div class="si on"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span class="si-lbl">Lots</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Finances</div>
+      <div class="si"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg><span class="si-lbl">Paiements</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="si-lbl">Documents</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Gestion</div>
+      <div class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg><span class="si-lbl">Incidents</span><span class="sbadge">4</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="si-lbl">Messages</span><span class="sbadge">7</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="si-lbl">Résidents</span></div>
+    </div>
+    <div class="su">
+      <div class="su-av">AS</div>
+      <div><div class="su-name">Ahmed Syndic</div><div class="su-role">Administrateur</div></div>
+    </div>
+  </div>
+
+  <div class="tb">
+    <div class="tb-ttl">Gestion des lots</div>
+    <div class="tb-bc">
+      <span>Lots</span>
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="cur">Affecter un locataire</span>
+    </div>
+    <div style="flex:1"></div>
+    <div class="tb-icon">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <div class="nd"></div>
+    </div>
+    <div class="tb-av">AS</div>
+  </div>
+
+  <div class="content">
+    <div class="modal">
+
+      <div class="modal-hd">
+        <div class="mh-left">
+          <div class="mh-icon">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          </div>
+          <div>
+            <div class="mh-title">Affecter un locataire</div>
+            <div class="mh-sub">Associer un résident à un lot disponible</div>
+          </div>
+        </div>
+        <div class="close-btn">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </div>
+      </div>
+
+      <div class="modal-body">
+
+        <div>
+          <div class="section-label">Lot</div>
+          <div class="fg">
+            <label>Sélectionner le lot</label>
+            <div class="sel-wrap">
+              <div class="sel-mock focused">Appartement A07 — Résidence Al Andalous</div>
+              <svg class="arr" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="lot-preview">
+            <div class="lot-badge">A07</div>
+            <div>
+              <div class="lp-name">Appartement A07</div>
+              <div class="lp-meta">Résidence Al Andalous · 78 m² · Étage 3</div>
+            </div>
+            <div class="lp-status">Libre</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <div class="section-label">Locataire</div>
+          <div class="fg">
+            <label>Sélectionner le locataire</label>
+            <div class="sel-wrap">
+              <div class="sel-mock focused">Karim Ouahbi — karim.ouahbi@email.com</div>
+              <svg class="arr" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="tenant-preview">
+            <div class="t-av">KO</div>
+            <div>
+              <div class="t-name">Karim Ouahbi</div>
+              <div class="t-meta">karim.ouahbi@email.com · +212 661 234 567</div>
+            </div>
+            <div class="t-role">Locataire</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <div class="section-label">Période de location</div>
+          <div class="date-grid">
+            <div class="fg">
+              <label>Date d'entrée</label>
+              <div class="date-input-mock filled">
+                <span>01 / 04 / 2026</span>
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+            </div>
+            <div class="fg">
+              <label>Date de sortie <span style="font-weight:400;color:var(--color-text-tertiary)">(optionnel)</span></label>
+              <div class="date-input-mock empty">
+                <span>jj / mm / aaaa</span>
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="hint" style="margin-top:6px">Laissez la date de sortie vide pour un bail à durée indéterminée.</div>
+        </div>
+
+        <div class="fg">
+          <label>Note <span style="font-weight:400;color:var(--color-text-tertiary)">(optionnel)</span></label>
+          <div class="note-wrap">Ajouter une note ou remarque sur cette affectation…</div>
+        </div>
+
+        <div class="summary-box">
+          <div class="sum-row">
+            <span class="sum-lbl">Lot</span>
+            <span class="sum-val">Appartement A07 · 78 m²</span>
+          </div>
+          <div class="sum-row">
+            <span class="sum-lbl">Locataire</span>
+            <span class="sum-val">Karim Ouahbi</span>
+          </div>
+          <div class="sum-row">
+            <span class="sum-lbl">Entrée</span>
+            <span class="sum-val blue">01 avril 2026</span>
+          </div>
+          <div class="sum-row">
+            <span class="sum-lbl">Sortie</span>
+            <span class="sum-val" style="color:var(--color-text-tertiary)">Non définie</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-ft">
+        <button class="btn-cancel">Annuler</button>
+        <button class="btn-save">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          Enregistrer l'affectation
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

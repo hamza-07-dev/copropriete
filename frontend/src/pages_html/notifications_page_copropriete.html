@@ -1,0 +1,450 @@
+
+<style>
+  .d{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;min-height:860px;font-family:var(--font-sans);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-tertiary)}
+  .sb{grid-row:1/3;background:#0F1F3D;display:flex;flex-direction:column}
+  .sb-hd{padding:18px 20px 16px;display:flex;align-items:center;gap:9px;border-bottom:0.5px solid rgba(255,255,255,.07)}
+  .lb{width:32px;height:32px;background:#1A56DB;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .lb svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lname{font-size:11px;font-weight:500;color:#fff;letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+  .lname span{display:block;font-weight:400;color:rgba(255,255,255,.38);font-size:10px;text-transform:none;letter-spacing:.02em}
+  .snav{flex:1;padding:12px 10px}
+  .sg-lbl{font-size:10px;color:rgba(255,255,255,.28);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 5px;font-weight:500}
+  .si{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:1px}
+  .si.on{background:rgba(26,86,219,.5)}
+  .si svg{width:14px;height:14px;stroke:rgba(255,255,255,.4);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .si.on svg{stroke:#93C5FD}
+  .si-lbl{font-size:12.5px;color:rgba(255,255,255,.45)}
+  .si.on .si-lbl{color:#fff;font-weight:500}
+  .sbadge{margin-left:auto;background:rgba(226,75,74,.3);color:#FCA5A5;font-size:10px;font-weight:500;padding:1px 6px;border-radius:10px;line-height:1.6}
+  .su{padding:12px 14px;border-top:0.5px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:9px}
+  .su-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff;flex-shrink:0}
+  .su-name{font-size:12px;font-weight:500;color:#fff}
+  .su-role{font-size:10px;color:rgba(255,255,255,.35)}
+
+  .tb{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;padding:0 24px;gap:10px}
+  .tb-ttl{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1}
+  .tb-bc{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-tertiary);margin-right:6px}
+  .tb-bc svg{width:9px;height:9px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tb-bc .cur{color:var(--color-text-primary);font-weight:500}
+  .tb-icon{width:30px;height:30px;border-radius:8px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;position:relative}
+  .tb-icon svg{width:14px;height:14px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .nd{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#E24B4A;border:1.5px solid var(--color-background-primary)}
+  .tb-av{width:30px;height:30px;border-radius:50%;background:#1A56DB;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+
+  .mn{padding:24px;display:grid;grid-template-columns:1fr 280px;gap:20px;align-items:start}
+
+  .notif-col{display:flex;flex-direction:column;gap:0}
+
+  .page-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .ph-left{}
+  .ph-title{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px}
+  .ph-sub{font-size:12px;color:var(--color-text-secondary)}
+  .ph-actions{display:flex;gap:8px}
+  .btn-ghost{display:inline-flex;align-items:center;gap:6px;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 14px;height:34px;font-size:12px;color:var(--color-text-secondary);cursor:pointer;font-family:var(--font-sans)}
+  .btn-ghost svg{width:13px;height:13px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .seg{display:flex;gap:2px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:3px}
+  .seg-btn{height:28px;padding:0 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--color-text-secondary);font-family:var(--font-sans);white-space:nowrap}
+  .seg-btn.on{background:#1A56DB;color:#fff}
+  .flt{display:inline-flex;align-items:center;gap:5px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:8px;padding:0 11px;height:34px;font-size:12px;color:var(--color-text-secondary);cursor:pointer}
+  .flt svg{width:12px;height:12px;stroke:var(--color-text-secondary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .unread-count{margin-left:auto;font-size:12px;color:var(--color-text-tertiary)}
+  .unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;background:#1A56DB;color:#fff;font-size:10px;font-weight:500;border-radius:10px;padding:0 5px;margin-left:5px}
+
+  .notif-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+
+  .date-group-hd{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary)}
+  .dg-line{flex:1;height:0.5px;background:var(--color-border-tertiary)}
+  .dg-lbl{font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.04em;white-space:nowrap}
+
+  .notif-item{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:0.5px solid var(--color-border-tertiary);cursor:pointer;position:relative}
+  .notif-item:last-child{border-bottom:none}
+  .notif-item.unread{background:#F8FBFF}
+  .notif-item:hover:not(.unread){background:var(--color-background-secondary)}
+  .notif-item.unread:hover{background:#EEF5FF}
+
+  .unread-dot{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;background:#1A56DB}
+
+  .ni-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ni-icon svg{width:16px;height:16px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ic-re{background:#FCEBEB}.ic-re svg{stroke:#A32D2D}
+  .ic-bl{background:#E6F1FB}.ic-bl svg{stroke:#185FA5}
+  .ic-gr{background:#EAF3DE}.ic-gr svg{stroke:#3B6D11}
+  .ic-am{background:#FAEEDA}.ic-am svg{stroke:#854F0B}
+  .ic-pu{background:#EEEDFE}.ic-pu svg{stroke:#534AB7}
+  .ic-gy{background:#F1EFE8}.ic-gy svg{stroke:#5F5E5A}
+
+  .ni-body{flex:1;min-width:0}
+  .ni-row1{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:2px}
+  .ni-title{font-size:13px;font-weight:500;color:var(--color-text-primary);line-height:1.35}
+  .ni-title.read{font-weight:400;color:var(--color-text-secondary)}
+  .ni-time{font-size:11px;color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0;margin-top:1px}
+  .ni-desc{font-size:12px;color:var(--color-text-secondary);line-height:1.5;margin-bottom:5px}
+  .ni-desc.read{color:var(--color-text-tertiary)}
+  .ni-tag{display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px}
+  .t-inc{background:#FCEBEB;color:#791F1F}
+  .t-pay{background:#EAF3DE;color:#27500A}
+  .t-msg{background:#E6F1FB;color:#0C447C}
+  .t-ann{background:#FAEEDA;color:#633806}
+  .t-doc{background:#EEEDFE;color:#3C3489}
+  .t-sys{background:#F1EFE8;color:#5F5E5A}
+
+  .ni-action{flex-shrink:0;display:flex;align-items:center;gap:4px;margin-top:2px}
+  .ni-btn{width:26px;height:26px;border-radius:6px;border:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .ni-btn svg{width:12px;height:12px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ni-link{font-size:11px;color:#1A56DB;font-weight:500;white-space:nowrap}
+
+  .side-col{display:flex;flex-direction:column;gap:16px}
+  .sc{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden}
+  .sc-hd{padding:13px 16px;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .sc-ttl{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+  .sc-body{padding:14px 16px}
+
+  .summary-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .summary-row:last-child{border-bottom:none}
+  .sr-left{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--color-text-secondary)}
+  .sr-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .sr-val{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+
+  .pref-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+  .pref-row:last-child{border-bottom:none}
+  .pref-lbl{font-size:12px;color:var(--color-text-primary)}
+  .pref-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:1px}
+  .toggle{width:34px;height:20px;border-radius:10px;display:flex;align-items:center;padding:2px;cursor:pointer;flex-shrink:0}
+  .toggle.on{background:#1A56DB;justify-content:flex-end}
+  .toggle.off{background:var(--color-border-secondary);justify-content:flex-start}
+  .toggle-knob{width:16px;height:16px;border-radius:50%;background:#fff}
+
+  .empty-section{padding:28px 18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .empty-icon{width:40px;height:40px;border-radius:10px;background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center}
+  .empty-icon svg{width:18px;height:18px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .empty-lbl{font-size:12px;color:var(--color-text-tertiary);text-align:center}
+</style>
+
+<div class="d">
+  <div class="sb">
+    <div class="sb-hd">
+      <div class="lb"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="lname">Coprogest<span>Administration</span></div>
+    </div>
+    <div class="snav">
+      <div class="sg-lbl">Principal</div>
+      <div class="si"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="si-lbl">Tableau de bord</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span class="si-lbl">Immeubles</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span class="si-lbl">Lots</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Finances</div>
+      <div class="si"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg><span class="si-lbl">Paiements</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="si-lbl">Documents</span></div>
+      <div class="sg-lbl" style="margin-top:8px">Gestion</div>
+      <div class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg><span class="si-lbl">Incidents</span><span class="sbadge">4</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="si-lbl">Messages</span><span class="sbadge">7</span></div>
+      <div class="si on"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="si-lbl">Notifications</span><span class="sbadge">9</span></div>
+      <div class="si"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span class="si-lbl">Résidents</span></div>
+    </div>
+    <div class="su">
+      <div class="su-av">AS</div>
+      <div><div class="su-name">Ahmed Syndic</div><div class="su-role">Administrateur</div></div>
+    </div>
+  </div>
+
+  <div class="tb">
+    <div class="tb-ttl">Notifications</div>
+    <div class="tb-bc">
+      <span>Tableau de bord</span>
+      <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="cur">Notifications</span>
+    </div>
+    <div style="flex:1"></div>
+    <div class="tb-icon">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <div class="nd"></div>
+    </div>
+    <div class="tb-av">AS</div>
+  </div>
+
+  <div class="mn">
+
+    <div class="notif-col">
+      <div class="page-hd">
+        <div class="ph-left">
+          <div class="ph-title">Notifications</div>
+          <div class="ph-sub">9 non lues sur 24 notifications</div>
+        </div>
+        <div class="ph-actions">
+          <button class="btn-ghost">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            Tout marquer comme lu
+          </button>
+          <button class="btn-ghost">
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            Effacer tout
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="seg">
+          <button class="seg-btn on">Toutes</button>
+          <button class="seg-btn">Non lues</button>
+          <button class="seg-btn">Lues</button>
+        </div>
+        <div class="flt">
+          <svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Catégorie
+        </div>
+        <div class="unread-count">
+          Non lues <span class="unread-badge">9</span>
+        </div>
+      </div>
+
+      <div class="notif-card">
+
+        <div class="date-group-hd">
+          <span class="dg-lbl">Aujourd'hui — 24 mars 2026</span>
+          <div class="dg-line"></div>
+          <span style="font-size:11px;color:#1A56DB;font-weight:500;white-space:nowrap;cursor:pointer">Tout marquer lu</span>
+        </div>
+
+        <div class="notif-item unread">
+          <div class="unread-dot"></div>
+          <div class="ni-icon ic-re"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title">Nouvel incident déclaré — Urgence</span>
+              <span class="ni-time">10:32</span>
+            </div>
+            <div class="ni-desc">M. Alaoui (Lot A07) a signalé une fuite d'eau importante dans la salle de bain. Priorité urgente.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-inc">Incident</span>
+              <span class="ni-link">Voir l'incident</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+        </div>
+
+        <div class="notif-item unread">
+          <div class="unread-dot"></div>
+          <div class="ni-icon ic-am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title">Paiement en retard — Lot B09</span>
+              <span class="ni-time">09:15</span>
+            </div>
+            <div class="ni-desc">Mme Fassi n'a pas réglé ses charges de mars (1 200 DH). Délai dépassé de 23 jours.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-pay">Paiement</span>
+              <span class="ni-link">Voir le lot</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+        </div>
+
+        <div class="notif-item unread">
+          <div class="unread-dot"></div>
+          <div class="ni-icon ic-bl"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title">Nouveau message — Mme Benali</span>
+              <span class="ni-time">08:47</span>
+            </div>
+            <div class="ni-desc">Mme Benali (Lot B14) a envoyé un message concernant le renouvellement de bail.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-msg">Message</span>
+              <span class="ni-link">Ouvrir la conversation</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+        </div>
+
+        <div class="date-group-hd">
+          <span class="dg-lbl">Hier — 23 mars 2026</span>
+          <div class="dg-line"></div>
+          <span style="font-size:11px;color:#1A56DB;font-weight:500;white-space:nowrap;cursor:pointer">Tout marquer lu</span>
+        </div>
+
+        <div class="notif-item unread">
+          <div class="unread-dot"></div>
+          <div class="ni-icon ic-gr"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title">Paiement reçu — Lot A07</span>
+              <span class="ni-time">16:22</span>
+            </div>
+            <div class="ni-desc">M. Alaoui a effectué un règlement de 1 200 DH pour les charges de mars 2026.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-pay">Paiement</span>
+              <span class="ni-link">Voir le reçu</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+        </div>
+
+        <div class="notif-item unread">
+          <div class="unread-dot"></div>
+          <div class="ni-icon ic-re"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title">Incident mis à jour — INC-0039</span>
+              <span class="ni-time">14:05</span>
+            </div>
+            <div class="ni-desc">Le statut de l'incident "Éclairage couloir RDC" est passé à "En cours". Prestataire assigné.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-inc">Incident</span>
+              <span class="ni-link">Voir l'incident</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          </div>
+        </div>
+
+        <div class="notif-item">
+          <div class="ni-icon ic-pu"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title read">Nouveau document partagé</span>
+              <span class="ni-time">11:30</span>
+            </div>
+            <div class="ni-desc read">Le contrat de maintenance 2026 a été ajouté à la gestion documentaire.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-doc">Document</span>
+              <span class="ni-link">Voir le document</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+          </div>
+        </div>
+
+        <div class="date-group-hd">
+          <span class="dg-lbl">Cette semaine</span>
+          <div class="dg-line"></div>
+        </div>
+
+        <div class="notif-item">
+          <div class="ni-icon ic-am"><svg viewBox="0 0 24 24"><path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title read">Rappel — Assemblée générale</span>
+              <span class="ni-time">22/03</span>
+            </div>
+            <div class="ni-desc read">L'AG du 10 avril 2026 approche. N'oubliez pas d'envoyer les convocations aux copropriétaires.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-ann">Annonce</span>
+              <span class="ni-link">Gérer l'AG</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+          </div>
+        </div>
+
+        <div class="notif-item">
+          <div class="ni-icon ic-gr"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title read">Nouveau résident ajouté</span>
+              <span class="ni-time">20/03</span>
+            </div>
+            <div class="ni-desc read">M. Berrada a été affecté comme locataire du Lot P11 — Résidence Les Pins.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-sys">Système</span>
+              <span class="ni-link">Voir le profil</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+          </div>
+        </div>
+
+        <div class="notif-item">
+          <div class="ni-icon ic-gy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <div class="ni-body">
+            <div class="ni-row1">
+              <span class="ni-title read">Incident résolu — INC-0031</span>
+              <span class="ni-time">18/03</span>
+            </div>
+            <div class="ni-desc read">L'incident "Dépôt ordures parties communes — Bât. B" a été clôturé avec succès.</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="ni-tag t-inc">Incident</span>
+            </div>
+          </div>
+          <div class="ni-action">
+            <div class="ni-btn"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="side-col">
+
+      <div class="sc">
+        <div class="sc-hd"><div class="sc-ttl">Résumé</div></div>
+        <div class="sc-body">
+          <div class="summary-row">
+            <div class="sr-left"><div class="sr-dot" style="background:#1A56DB"></div>Non lues</div>
+            <span class="sr-val" style="color:#1A56DB">9</span>
+          </div>
+          <div class="summary-row">
+            <div class="sr-left"><div class="sr-dot" style="background:#E24B4A"></div>Incidents</div>
+            <span class="sr-val">4</span>
+          </div>
+          <div class="summary-row">
+            <div class="sr-left"><div class="sr-dot" style="background:#3B6D11"></div>Paiements</div>
+            <span class="sr-val">3</span>
+          </div>
+          <div class="summary-row">
+            <div class="sr-left"><div class="sr-dot" style="background:#185FA5"></div>Messages</div>
+            <span class="sr-val">7</span>
+          </div>
+          <div class="summary-row">
+            <div class="sr-left"><div class="sr-dot" style="background:#534AB7"></div>Documents</div>
+            <span class="sr-val">2</span>
+          </div>
+          <div class="summary-row">
+            <div class="sr-left"><div class="sr-dot" style="background:#888780"></div>Système</div>
+            <span class="sr-val">4</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sc">
+        <div class="sc-hd"><div class="sc-ttl">Préférences</div></div>
+        <div class="sc-body">
+          <div class="pref-row">
+            <div><div class="pref-lbl">Incidents urgents</div><div class="pref-sub">Alertes immédiates</div></div>
+            <div class="toggle on"><div class="toggle-knob"></div></div>
+          </div>
+          <div class="pref-row">
+            <div><div class="pref-lbl">Paiements en retard</div><div class="pref-sub">Rappels automatiques</div></div>
+            <div class="toggle on"><div class="toggle-knob"></div></div>
+          </div>
+          <div class="pref-row">
+            <div><div class="pref-lbl">Nouveaux messages</div><div class="pref-sub">Résidents et groupes</div></div>
+            <div class="toggle on"><div class="toggle-knob"></div></div>
+          </div>
+          <div class="pref-row">
+            <div><div class="pref-lbl">Documents partagés</div><div class="pref-sub">Nouveaux fichiers</div></div>
+            <div class="toggle off"><div class="toggle-knob"></div></div>
+          </div>
+          <div class="pref-row">
+            <div><div class="pref-lbl">Mises à jour système</div><div class="pref-sub">Maintenance et logs</div></div>
+            <div class="toggle off"><div class="toggle-knob"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>

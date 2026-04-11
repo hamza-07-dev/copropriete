@@ -1,0 +1,288 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Role;
+use App\Models\User;
+use App\Services\EmailNotificationService;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+
+class AuthController extends Controller
+{
+    private const GMAIL_ONLY_MESSAGE = 'Seules les adresses Gmail (@gmail.com) sont autorisées.';
+    private const ADMIN_ASSIGNED_ROLE_MESSAGE = "Ce rôle est attribué par l'administrateur.";
+    private const SELF_REGISTER_ROLE_MAP = [
+        'proprietaire' => 'copropriétaire',
+        'propriétaire' => 'copropriétaire',
+        'coproprietaire' => 'copropriétaire',
+        'copropriétaire' => 'copropriétaire',
+        'locataire' => 'locataire',
+        'prestataire' => 'prestataire',
+    ];
+    private const ADMIN_ASSIGNED_ROLES = [
+        'admin',
+        'syndic',
+        'comptable',
+    ];
+
+    /**
+     * Shape a User model into the flat object the React frontend expects.
+     * Role is flattened to a plain string so frontend checks like
+     * `user.role === 'admin'` and `roles.includes(user.role)` work correctly.
+     */
+    private function userPayload(User $user): array
+    {
+        $user->loadMissing('role');
+
+        $photoUrl = null;
+        if ($user->profile_photo_path) {
+            $photoUrl = Storage::disk('public')->url($user->profile_photo_path);
+        }
+
+        return [
+            'id'                          => $user->id,
+            'name'                        => $user->name,
+            'email'                       => $user->email,
+            'role'                        => $this->roleSlug($user->role?->nom_role),
+            'verification_status'         => $user->verification_status ?? 'guest',
+            'verification_rejection_reason' => $user->verification_rejection_reason,
+            'profile_photo_url'           => $photoUrl,
+        ];
+    }
+
+    private function normalizeEmailInput(Request $request): void
+    {
+        if ($request->has('email')) {
+            $request->merge([
+                'email' => strtolower(trim((string) $request->input('email'))),
+            ]);
+        }
+    }
+
+    private function normalizeRoleInput(Request $request): void
+    {
+        if ($request->has('role')) {
+            $request->merge([
+                'role' => Str::of((string) $request->input('role'))->trim()->lower()->toString(),
+            ]);
+        }
+    }
+
+    private function resolveSelfRegisterRole(string $role): string
+    {
+        if (array_key_exists($role, self::SELF_REGISTER_ROLE_MAP)) {
+            return self::SELF_REGISTER_ROLE_MAP[$role];
+        }
+
+        if (in_array($role, self::ADMIN_ASSIGNED_ROLES, true)) {
+            throw ValidationException::withMessages([
+                'role' => self::ADMIN_ASSIGNED_ROLE_MESSAGE,
+            ]);
+        }
+
+        throw ValidationException::withMessages([
+            'role' => 'Rôle invalide.',
+        ]);
+    }
+
+    private function roleSlug(?string $role): ?string
+    {
+        return match ($role) {
+            'copropriétaire' => 'proprietaire',
+            default => $role,
+        };
+    }
+
+    private function gmailEmailRules(string $uniqueRule): array
+    {
+        return [
+            'required',
+            'email',
+            'regex:/^[^@\s]+@gmail\.com$/',
+            $uniqueRule,
+        ];
+    }
+
+    private function gmailEmailMessages(): array
+    {
+        return [
+            'email.regex' => self::GMAIL_ONLY_MESSAGE,
+        ];
+    }
+
+    public function register(Request $request)
+    {
+        $this->normalizeEmailInput($request);
+        $this->normalizeRoleInput($request);
+
+        $validated = $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => $this->gmailEmailRules('unique:users,email'),
+            'password' => ['required', PasswordRule::min(8)->letters()->numbers()],
+            'role'     => 'required|string',
+        ], $this->gmailEmailMessages());
+
+        $roleName = $this->resolveSelfRegisterRole($validated['role']);
+        $role = Role::where('nom_role', $roleName)->firstOrFail();
+
+        // Self-registering roles always start as 'guest' pending verification
+        $user = User::create([
+            'name'                => $validated['name'],
+            'email'               => $validated['email'],
+            'password'            => Hash::make($validated['password']),
+            'id_role'             => $role->id_role,
+            'verification_status' => 'guest',
+        ]);
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user'  => $this->userPayload($user),
+        ], 201);
+    }
+
+    public function login(Request $request, EmailNotificationService $emailNotifications)
+    {
+        $this->normalizeEmailInput($request);
+
+        $validated = $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (!$user || !Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'message' => 'Email ou mot de passe incorrect',
+            ], 401);
+        }
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        $emailNotifications->sendLoginAlert(
+            $user,
+            $request->ip(),
+            $request->userAgent()
+        );
+
+        return response()->json([
+            'token' => $token,
+            'user'  => $this->userPayload($user),
+        ], 200);
+    }
+
+    public function profile(Request $request)
+    {
+        return response()->json([
+            'user' => $this->userPayload($request->user()),
+        ], 200);
+    }
+
+    public function updateProfile(Request $request, EmailNotificationService $emailNotifications)
+    {
+        $user = $request->user();
+
+        $this->normalizeEmailInput($request);
+
+        $validated = $request->validate([
+            'name'                  => 'sometimes|string|max:255',
+            'email'                 => [
+                'sometimes',
+                ...$this->gmailEmailRules('unique:users,email,' . $user->id),
+            ],
+            'password'              => ['sometimes', 'nullable', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
+            'password_confirmation' => 'sometimes|nullable|string',
+        ], $this->gmailEmailMessages());
+
+        $passwordChanged = !empty($validated['password']);
+
+        if ($passwordChanged) {
+            $validated['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($validated);
+
+        if ($passwordChanged) {
+            $emailNotifications->sendPasswordChanged($user->fresh('role'));
+        }
+
+        return response()->json([
+            'user' => $this->userPayload($user),
+            'message' => $passwordChanged
+                ? 'Profil mis à jour avec succès. Un email de confirmation vous a été envoyé.'
+                : 'Profil mis à jour avec succès.',
+        ], 200);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Déconnexion réussie',
+        ], 200);
+    }
+
+    public function forgotPassword(Request $request)
+    {
+        $this->normalizeEmailInput($request);
+
+        $request->validate(['email' => 'required|email']);
+
+        Password::sendResetLink($request->only('email'));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Si cette adresse existe, un lien a été envoyé.',
+        ]);
+    }
+
+    public function resetPassword(Request $request, EmailNotificationService $emailNotifications)
+    {
+        $this->normalizeEmailInput($request);
+
+        $request->validate([
+            'token'                 => 'required',
+            'email'                 => 'required|email',
+            'password'              => ['required', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
+        ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) use ($emailNotifications) {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                $user->tokens()->delete();
+
+                event(new PasswordReset($user));
+
+                $emailNotifications->sendPasswordChanged($user);
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Mot de passe réinitialisé avec succès. Un email de confirmation vous a été envoyé.',
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Le lien de réinitialisation est invalide ou expiré.',
+        ], 400);
+    }
+}

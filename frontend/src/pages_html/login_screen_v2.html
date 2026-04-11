@@ -1,0 +1,185 @@
+
+<style>
+  .root{display:grid;grid-template-columns:1fr 1fr;min-height:640px;font-family:var(--font-sans);border:0.5px solid var(--color-border-tertiary);border-radius:16px;overflow:hidden}
+
+  .left{background:#0F1F3D;display:flex;flex-direction:column;justify-content:space-between;padding:44px 48px;position:relative;overflow:hidden}
+  .l-deco-ring{position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.07)}
+  .l-logo{display:flex;align-items:center;gap:10px;position:relative;z-index:2}
+  .l-logo-box{width:34px;height:34px;background:#1A56DB;border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .l-logo-box svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .l-logo-name{font-size:11px;font-weight:500;color:#fff;letter-spacing:.05em;text-transform:uppercase;line-height:1.35}
+  .l-logo-name span{display:block;font-weight:400;color:rgba(255,255,255,.4);font-size:10px;text-transform:none;letter-spacing:.02em}
+  .l-illo{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center}
+  .l-copy{position:relative;z-index:2}
+  .l-copy-title{font-size:22px;font-weight:500;color:#fff;line-height:1.3;margin-bottom:10px}
+  .l-copy-title em{font-style:italic;color:#93C5FD}
+  .l-copy-sub{font-size:13px;color:rgba(255,255,255,.45);line-height:1.65;max-width:300px}
+  .l-pills{display:flex;gap:8px;margin-top:24px}
+  .l-pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border:0.5px solid rgba(255,255,255,.1);border-radius:20px;padding:5px 10px}
+  .l-pill-dot{width:6px;height:6px;border-radius:50%}
+  .l-pill span{font-size:11px;color:rgba(255,255,255,.55)}
+
+  .right{background:var(--color-background-primary);display:flex;align-items:center;justify-content:center;padding:48px 52px}
+  .form-wrap{width:100%;max-width:360px}
+  .f-eyebrow{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:#1A56DB;margin-bottom:10px}
+  .f-title{font-size:22px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px;line-height:1.25}
+  .f-sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:28px;line-height:1.6}
+  .f-label{display:block;font-size:11px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px;letter-spacing:.01em}
+  .f-field{margin-bottom:16px}
+  .input-mock{display:flex;align-items:center;gap:8px;height:40px;border:0.5px solid var(--color-border-secondary);border-radius:8px;padding:0 12px;background:var(--color-background-secondary)}
+  .input-mock.focused{border-color:#1A56DB;background:var(--color-background-primary);box-shadow:0 0 0 3px rgba(26,86,219,.10)}
+  .input-mock svg{width:14px;height:14px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .input-mock.focused svg{stroke:#1A56DB}
+  .input-val{font-size:13px;color:var(--color-text-primary);flex:1}
+  .input-hint{font-size:13px;color:var(--color-text-tertiary);flex:1}
+  .input-dots{font-size:20px;color:var(--color-text-primary);flex:1;letter-spacing:4px;line-height:1}
+  .eye-icon{width:14px;height:14px;stroke:var(--color-text-tertiary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .f-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+  .chk-row{display:flex;align-items:center;gap:7px}
+  .chk-box{width:15px;height:15px;border-radius:4px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .chk-box svg{width:10px;height:10px;stroke:#1A56DB;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .chk-label{font-size:12px;color:var(--color-text-secondary)}
+  .f-link{font-size:12px;color:#1A56DB;font-weight:500;cursor:pointer;text-decoration:none}
+  .btn-primary{width:100%;height:40px;background:#1A56DB;border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:500;letter-spacing:.02em;cursor:pointer;font-family:var(--font-sans);display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:20px}
+  .btn-primary svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .f-divider{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+  .f-div-line{flex:1;height:0.5px;background:var(--color-border-tertiary)}
+  .f-div-txt{font-size:11px;color:var(--color-text-tertiary)}
+  .f-footer{text-align:center;font-size:12px;color:var(--color-text-secondary)}
+  .f-footer a{color:#1A56DB;font-weight:500;text-decoration:none}
+  .trust-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:24px;padding-top:20px;border-top:0.5px solid var(--color-border-tertiary)}
+  .trust-item{display:flex;align-items:center;gap:5px}
+  .trust-item svg{width:12px;height:12px;stroke:#3B6D11;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .trust-item span{font-size:11px;color:var(--color-text-tertiary)}
+</style>
+
+<div class="root">
+
+  <div class="left">
+    <div class="l-deco-ring" style="width:400px;height:400px;top:-120px;left:-120px"></div>
+    <div class="l-deco-ring" style="width:260px;height:260px;bottom:60px;right:-80px"></div>
+    <div class="l-deco-ring" style="width:140px;height:140px;bottom:180px;right:10px"></div>
+
+    <div class="l-logo">
+      <div class="l-logo-box">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <div class="l-logo-name">Coprogest<span>Gestion de copropriété</span></div>
+    </div>
+
+    <div class="l-illo">
+      <svg viewBox="0 0 260 240" width="260" height="240" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="30" y="60" width="100" height="160" rx="5" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.14)" stroke-width="1"/>
+        <rect x="150" y="90" width="80" height="130" rx="5" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.10)" stroke-width="1"/>
+        <rect x="42" y="76" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="68" y="76" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="94" y="76" width="18" height="14" rx="2" fill="rgba(253,224,71,.6)"/>
+        <rect x="42" y="100" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="68" y="100" width="18" height="14" rx="2" fill="rgba(253,224,71,.6)"/>
+        <rect x="94" y="100" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="42" y="124" width="18" height="14" rx="2" fill="rgba(253,224,71,.6)"/>
+        <rect x="68" y="124" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="94" y="124" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="42" y="148" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="68" y="148" width="18" height="14" rx="2" fill="rgba(147,197,253,.4)"/>
+        <rect x="94" y="148" width="18" height="14" rx="2" fill="rgba(253,224,71,.6)"/>
+        <rect x="62" y="178" width="36" height="42" rx="2" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.15)" stroke-width="1"/>
+        <rect x="162" y="106" width="14" height="10" rx="2" fill="rgba(147,197,253,.35)"/>
+        <rect x="182" y="106" width="14" height="10" rx="2" fill="rgba(253,224,71,.5)"/>
+        <rect x="202" y="106" width="14" height="10" rx="2" fill="rgba(147,197,253,.35)"/>
+        <rect x="162" y="124" width="14" height="10" rx="2" fill="rgba(253,224,71,.5)"/>
+        <rect x="182" y="124" width="14" height="10" rx="2" fill="rgba(147,197,253,.35)"/>
+        <rect x="202" y="124" width="14" height="10" rx="2" fill="rgba(147,197,253,.35)"/>
+        <rect x="162" y="142" width="14" height="10" rx="2" fill="rgba(147,197,253,.35)"/>
+        <rect x="182" y="142" width="14" height="10" rx="2" fill="rgba(147,197,253,.35)"/>
+        <rect x="202" y="142" width="14" height="10" rx="2" fill="rgba(253,224,71,.5)"/>
+        <rect x="172" y="160" width="26" height="60" rx="2" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+        <line x1="30" y1="220" x2="230" y2="220" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+        <rect x="0" y="50" width="50" height="30" rx="5" fill="#1A56DB" opacity=".9"/>
+        <text x="25" y="70" text-anchor="middle" font-size="9" fill="white" font-family="sans-serif">124</text>
+        <text x="25" y="78" text-anchor="middle" font-size="7" fill="rgba(255,255,255,.7)" font-family="sans-serif">résidents</text>
+        <rect x="192" y="48" width="58" height="30" rx="5" fill="#0C447C" opacity=".9"/>
+        <text x="221" y="68" text-anchor="middle" font-size="9" fill="white" font-family="sans-serif">98% actifs</text>
+        <circle cx="18" cy="30" r="4" fill="#4ADE80" opacity=".8"/>
+        <circle cx="18" cy="30" r="7" fill="rgba(74,222,128,.2)"/>
+      </svg>
+    </div>
+
+    <div class="l-copy">
+      <div class="l-copy-title">Gérez votre résidence<br/>avec <em>clarté et simplicité.</em></div>
+      <div class="l-copy-sub">Charges, incidents, résidents et documents — tout centralisé dans un espace sécurisé.</div>
+      <div class="l-pills">
+        <div class="l-pill"><div class="l-pill-dot" style="background:#4ADE80"></div><span>Paiements en ligne</span></div>
+        <div class="l-pill"><div class="l-pill-dot" style="background:#93C5FD"></div><span>Suivi des incidents</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="form-wrap">
+
+      <div class="f-eyebrow">Espace sécurisé</div>
+      <div class="f-title">Bon retour</div>
+      <div class="f-sub">Connectez-vous à votre espace de gestion.</div>
+
+      <div class="f-field">
+        <label class="f-label">Adresse e-mail</label>
+        <div class="input-mock focused">
+          <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span class="input-val">ahmed.syndic@coprogest.ma</span>
+        </div>
+      </div>
+
+      <div class="f-field">
+        <label class="f-label">Mot de passe</label>
+        <div class="input-mock">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="input-dots">••••••••</span>
+          <svg class="eye-icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+      </div>
+
+      <div class="f-row">
+        <div class="chk-row">
+          <div class="chk-box">
+            <svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg>
+          </div>
+          <span class="chk-label">Se souvenir de moi</span>
+        </div>
+        <a class="f-link">Mot de passe oublié ?</a>
+      </div>
+
+      <button class="btn-primary">
+        Se connecter
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+
+      <div class="f-divider">
+        <div class="f-div-line"></div>
+        <span class="f-div-txt">ou</span>
+        <div class="f-div-line"></div>
+      </div>
+
+      <div class="f-footer">
+        Pas encore de compte ?&nbsp;<a href="#">Créer un compte</a>
+      </div>
+
+      <div class="trust-row">
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Connexion sécurisée</span>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Données chiffrées</span>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>RGPD conforme</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
