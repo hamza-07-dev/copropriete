@@ -20,7 +20,7 @@ const INITIAL_FILTERS = {
   search: '',
 };
 
-const MANUAL_METHODS = ['cash', 'virement', 'cheque'];
+const MANUAL_METHODS = ['cash', 'virement', 'cheque', 'prelevement_auto'];
 
 export default function PaiementList() {
   const { user } = useAuth();
@@ -39,6 +39,7 @@ export default function PaiementList() {
   const [success, setSuccess] = useState('');
   const [manualModal, setManualModal] = useState({ open: false, charge: null });
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
+  const [manualErrors, setManualErrors] = useState({});
   const [manualForm, setManualForm] = useState({
     id_charge: '',
     id_utilisateur: '',
@@ -100,6 +101,22 @@ export default function PaiementList() {
       .filter((charge) => charge.remainingAmount > 0.001);
   }, [charges, isResident, paidByCharge]);
 
+  const selectedManualCharge = useMemo(() => {
+    const chargeId = manualModal.charge?.id_charge || manualForm.id_charge;
+    return charges.find((charge) => String(charge.id_charge) === String(chargeId)) || manualModal.charge;
+  }, [charges, manualForm.id_charge, manualModal.charge]);
+
+  const eligiblePayers = useMemo(() => {
+    if (!isFinanceOperator) return [];
+    if (!selectedManualCharge) return users;
+
+    if (selectedManualCharge.user_id) {
+      return users.filter((candidate) => Number(candidate.id) === Number(selectedManualCharge.user_id));
+    }
+
+    return users;
+  }, [isFinanceOperator, selectedManualCharge, users]);
+
   const filteredPayments = useMemo(() => {
     const query = filters.search.trim().toLowerCase();
 
@@ -132,6 +149,7 @@ export default function PaiementList() {
   const openManualPayment = (charge) => {
     setManualModal({ open: true, charge });
     setSelectedPaymentMethod('');
+    setManualErrors({});
     setManualForm({
       id_charge: String(charge.id_charge),
       id_utilisateur: '',
@@ -146,6 +164,7 @@ export default function PaiementList() {
   const openOperatorManualPayment = () => {
     setManualModal({ open: true, charge: null });
     setSelectedPaymentMethod('virement');
+    setManualErrors({});
     setManualForm({
       id_charge: '',
       id_utilisateur: '',
@@ -161,41 +180,62 @@ export default function PaiementList() {
     const selectedCharge = charges.find((charge) => String(charge.id_charge) === String(chargeId));
     const paid = selectedCharge ? Number(paidByCharge.get(selectedCharge.id_charge) || 0) : 0;
     const remaining = selectedCharge ? Math.max(0, Number(selectedCharge.montant || 0) - paid) : '';
+    const forcedPayerId = selectedCharge?.user_id ? String(selectedCharge.user_id) : '';
 
     setManualForm((current) => ({
       ...current,
       id_charge: chargeId,
       montant: selectedCharge ? remaining.toFixed(2) : current.montant,
+      id_utilisateur: forcedPayerId || current.id_utilisateur,
     }));
+    setManualErrors({});
   };
 
   const submitManualPayment = async () => {
     const chargeId = manualModal.charge?.id_charge || Number(manualForm.id_charge);
-    if (!chargeId) return;
     const method = selectedPaymentMethod && selectedPaymentMethod !== 'paypal'
       ? selectedPaymentMethod
       : manualForm.mode_paiement;
+    const nextErrors = validateManualForm({
+      chargeId,
+      method,
+      manualForm,
+      isFinanceOperator,
+    });
+
+    if (Object.keys(nextErrors).length) {
+      setManualErrors(nextErrors);
+      setError(Object.values(nextErrors)[0]);
+      return;
+    }
 
     setPayingId(chargeId);
     setError('');
     setSuccess('');
+    setManualErrors({});
+
+    const payload = {
+      montant: Number(manualForm.montant),
+      date_paiement: manualForm.date_paiement || null,
+      mode_paiement: method,
+      id_charge: Number(chargeId),
+      reference: manualForm.reference.trim() || null,
+      notes: manualForm.notes.trim() || null,
+      ...(isFinanceOperator ? { id_utilisateur: Number(manualForm.id_utilisateur) } : {}),
+    };
 
     try {
-      await createPaiement({
-        montant: Number(manualForm.montant),
-        date_paiement: manualForm.date_paiement,
-        mode_paiement: method,
-        id_charge: chargeId,
-        reference: manualForm.reference || undefined,
-        notes: manualForm.notes || undefined,
-        ...(isFinanceOperator && manualForm.id_utilisateur ? { id_utilisateur: Number(manualForm.id_utilisateur) } : {}),
-      });
+      console.info('[Paiements] declaration payload', payload);
+      await createPaiement(payload);
 
       setManualModal({ open: false, charge: null });
+      setManualErrors({});
       setSuccess('Paiement declare. Il sera comptabilise apres validation comptable.');
       await load();
     } catch (err) {
-      setError(err.response?.data?.message || 'Impossible de declarer le paiement.');
+      const parsed = paymentErrorDetails(err);
+      setManualErrors(parsed.fields);
+      setError(parsed.message);
     } finally {
       setPayingId(null);
     }
@@ -325,6 +365,7 @@ export default function PaiementList() {
             <option value="virement">Virement</option>
             <option value="cheque">Cheque</option>
             <option value="cash">Especes</option>
+            <option value="prelevement_auto">Prelevement automatique</option>
           </select>
         </div>
 
@@ -394,12 +435,13 @@ export default function PaiementList() {
       </div>
 
       {manualModal.open ? (
-        <div style={s.overlay} onClick={() => setManualModal({ open: false, charge: null })}>
+        <div style={s.overlay} onClick={() => { setManualModal({ open: false, charge: null }); setManualErrors({}); }}>
           <div style={s.modal} onClick={(event) => event.stopPropagation()}>
             <div style={s.sectionHeader}>
               <h3 style={s.sectionTitle}>{isFinanceOperator ? 'Declaration de paiement' : 'Choisir un mode de paiement'}</h3>
-              <button style={s.closeButton} type="button" onClick={() => setManualModal({ open: false, charge: null })}>x</button>
+              <button style={s.closeButton} type="button" onClick={() => { setManualModal({ open: false, charge: null }); setManualErrors({}); }}>x</button>
             </div>
+            {manualErrors.general ? <div style={s.modalError}>{manualErrors.general}</div> : null}
             {!isFinanceOperator ? (
               <div style={s.methodGrid}>
                 <button style={methodButtonStyle(selectedPaymentMethod === 'paypal')} type="button" onClick={() => setSelectedPaymentMethod('paypal')}>
@@ -462,11 +504,12 @@ export default function PaiementList() {
                             </option>
                           ))}
                         </select>
+                        {manualErrors.id_charge ? <small style={s.fieldError}>{manualErrors.id_charge}</small> : null}
                       </Field>
                       <Field label="Payeur" full>
                         <select style={s.select} value={manualForm.id_utilisateur} onChange={(event) => setManualForm((current) => ({ ...current, id_utilisateur: event.target.value }))}>
                           <option value="">Selectionner un coproprietaire / payeur</option>
-                          {users
+                          {eligiblePayers
                             .filter((candidate) => ['proprietaire', 'copropriétaire', 'locataire'].includes(candidate.role))
                             .map((candidate) => (
                               <option key={candidate.id} value={candidate.id}>
@@ -474,14 +517,18 @@ export default function PaiementList() {
                               </option>
                             ))}
                         </select>
+                        {selectedManualCharge?.user_id ? <span style={s.actionHint}>Payeur impose par la charge selectionnee.</span> : null}
+                        {manualErrors.id_utilisateur ? <small style={s.fieldError}>{manualErrors.id_utilisateur}</small> : null}
                       </Field>
                     </>
                   ) : null}
                   <Field label="Montant">
                     <input style={s.input} type="number" min="0" step="0.01" value={manualForm.montant} onChange={(event) => setManualForm((current) => ({ ...current, montant: event.target.value }))} />
+                    {manualErrors.montant ? <small style={s.fieldError}>{manualErrors.montant}</small> : null}
                   </Field>
                   <Field label="Date de declaration">
                     <input style={s.input} type="date" value={manualForm.date_paiement} onChange={(event) => setManualForm((current) => ({ ...current, date_paiement: event.target.value }))} />
+                    {manualErrors.date_paiement ? <small style={s.fieldError}>{manualErrors.date_paiement}</small> : null}
                   </Field>
                   {isFinanceOperator ? (
                     <Field label="Mode de paiement" full>
@@ -490,6 +537,7 @@ export default function PaiementList() {
                         <option value="virement">Virement</option>
                         <option value="cheque">Cheque</option>
                       </select>
+                      {manualErrors.mode_paiement ? <small style={s.fieldError}>{manualErrors.mode_paiement}</small> : null}
                     </Field>
                   ) : (
                     <Field label="Mode de paiement" full>
@@ -498,13 +546,15 @@ export default function PaiementList() {
                   )}
                   <Field label="Reference" full>
                     <input style={s.input} value={manualForm.reference} onChange={(event) => setManualForm((current) => ({ ...current, reference: event.target.value }))} placeholder="Numero de virement, cheque ou note de caisse" />
+                    {manualErrors.reference ? <small style={s.fieldError}>{manualErrors.reference}</small> : null}
                   </Field>
                   <Field label="Note" full>
                     <textarea style={s.textarea} value={manualForm.notes} onChange={(event) => setManualForm((current) => ({ ...current, notes: event.target.value }))} rows={3} />
+                    {manualErrors.notes ? <small style={s.fieldError}>{manualErrors.notes}</small> : null}
                   </Field>
                 </div>
                 <div style={s.modalActions}>
-                  <button style={s.secondaryButton} type="button" onClick={() => setManualModal({ open: false, charge: null })}>Annuler</button>
+                  <button style={s.secondaryButton} type="button" onClick={() => { setManualModal({ open: false, charge: null }); setManualErrors({}); }}>Annuler</button>
                   <button style={s.primaryButton} type="button" onClick={submitManualPayment} disabled={Boolean(payingId) || (isFinanceOperator && (!manualForm.id_charge || !manualForm.id_utilisateur))}>
                     {payingId ? 'Traitement...' : 'Declarer'}
                   </button>
@@ -742,6 +792,7 @@ function methodLabel(method) {
     cash: 'Especes',
     virement: 'Virement',
     cheque: 'Cheque',
+    prelevement_auto: 'Prelevement automatique',
   }[method] || method || '-';
 }
 
@@ -758,6 +809,51 @@ function paypalErrorMessage(error, fallback) {
   if (error.response?.data?.error) return error.response.data.error;
   if (error.message) return `${fallback} Detail: ${error.message}`;
   return fallback;
+}
+
+function validateManualForm({ chargeId, method, manualForm, isFinanceOperator }) {
+  const errors = {};
+
+  if (!chargeId) {
+    errors.id_charge = 'Selectionnez une charge.';
+  }
+
+  if (isFinanceOperator && !manualForm.id_utilisateur) {
+    errors.id_utilisateur = 'Selectionnez le payeur.';
+  }
+
+  if (!manualForm.montant || Number(manualForm.montant) <= 0) {
+    errors.montant = 'Le montant doit etre superieur a 0.';
+  }
+
+  if (!manualForm.date_paiement) {
+    errors.date_paiement = 'La date de declaration est obligatoire.';
+  }
+
+  if (!['cash', 'virement', 'cheque'].includes(method)) {
+    errors.mode_paiement = 'Selectionnez especes, virement ou cheque.';
+  }
+
+  return errors;
+}
+
+function paymentErrorDetails(error) {
+  const data = error?.response?.data;
+  const fields = {};
+
+  if (data?.errors) {
+    Object.entries(data.errors).forEach(([field, messages]) => {
+      fields[field] = Array.isArray(messages) ? messages.join(' ') : String(messages);
+    });
+  }
+
+  if (data?.message && data.message !== 'The given data was invalid.') {
+    fields.general = data.message;
+  }
+
+  const message = fields.general || Object.values(fields)[0] || data?.message || 'Impossible de declarer le paiement.';
+
+  return { fields, message };
 }
 
 function formatMoney(value) {
@@ -812,6 +908,8 @@ const s = {
   muted: { color: '#94a3b8', fontSize: 13 },
   errorBanner: { background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '12px 14px', borderRadius: 8 },
   successBanner: { background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '12px 14px', borderRadius: 8 },
+  modalError: { margin: '0 20px 12px', background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '10px 12px', borderRadius: 8, fontSize: 13 },
+  fieldError: { color: '#b91c1c', fontSize: 12, lineHeight: 1.4 },
   overlay: { position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 40 },
   modal: { width: 'min(560px, 100%)', background: '#fff', borderRadius: 8, boxShadow: '0 30px 60px rgba(15,23,42,0.18)', overflow: 'hidden' },
   formGrid: { display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 16, padding: 20 },

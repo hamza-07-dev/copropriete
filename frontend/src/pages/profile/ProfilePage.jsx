@@ -19,6 +19,8 @@ const ROLE_LABELS = {
   comptable:        'Comptable',
 };
 
+const RESIDENT_ROLES = ['locataire', 'proprietaire', 'copropriétaire'];
+
 export default function ProfilePage() {
   const { user, patchUser, needsVerification, verificationStatus } = useAuth();
 
@@ -59,10 +61,15 @@ export default function ProfilePage() {
   const [housing, setHousing]           = useState(null);   // null = not loaded yet
   const [housingLoading, setHousingLoading] = useState(false);
 
+  // ── Payment preference state ──────────────────────────────────────────────
+  const [autoPaymentEnabled, setAutoPaymentEnabled] = useState(Boolean(user?.auto_payment_enabled));
+  const [autoPaymentSaving, setAutoPaymentSaving] = useState(false);
+  const [autoPaymentMessage, setAutoPaymentMessage] = useState('');
+  const [autoPaymentError, setAutoPaymentError] = useState('');
+
   useEffect(() => {
     const role = user?.role;
-    const rolesWithHousing = ['locataire', 'proprietaire', 'copropriétaire'];
-    if (!rolesWithHousing.includes(role)) return;
+    if (!RESIDENT_ROLES.includes(role)) return;
 
     setHousingLoading(true);
     getProfileDetails()
@@ -70,6 +77,10 @@ export default function ProfilePage() {
       .catch(() => setHousing(null))
       .finally(() => setHousingLoading(false));
   }, [user?.role]);
+
+  useEffect(() => {
+    setAutoPaymentEnabled(Boolean(user?.auto_payment_enabled));
+  }, [user?.auto_payment_enabled]);
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -167,6 +178,28 @@ export default function ProfilePage() {
       setEditError(msg);
     } finally {
       setEditSaving(false);
+    }
+  };
+
+  const handleAutoPaymentToggle = async () => {
+    const nextValue = !autoPaymentEnabled;
+
+    setAutoPaymentSaving(true);
+    setAutoPaymentMessage('');
+    setAutoPaymentError('');
+
+    try {
+      const { data } = await updateProfile({ auto_payment_enabled: nextValue });
+      const savedValue = Boolean(data.user?.auto_payment_enabled);
+      setAutoPaymentEnabled(savedValue);
+      patchUser({ auto_payment_enabled: savedValue });
+      setAutoPaymentMessage(savedValue
+        ? 'Prélèvement automatique activé.'
+        : 'Prélèvement automatique désactivé.');
+    } catch (err) {
+      setAutoPaymentError(err.response?.data?.message ?? 'Impossible de mettre à jour cette préférence.');
+    } finally {
+      setAutoPaymentSaving(false);
     }
   };
 
@@ -277,6 +310,15 @@ export default function ProfilePage() {
         loading={housingLoading}
       />
 
+      <AutoPaymentSection
+        role={user?.role}
+        enabled={autoPaymentEnabled}
+        saving={autoPaymentSaving}
+        message={autoPaymentMessage}
+        error={autoPaymentError}
+        onToggle={handleAutoPaymentToggle}
+      />
+
       {/* ── Verification status section ────────────────────────────────── */}
       {needsVerification && (
         <div style={s.card}>
@@ -352,7 +394,7 @@ const LOT_TYPE_LABELS = {
 
 function HousingSection({ role, housing, loading }) {
   // Only shown for roles with housing assignments
-  const relevant = ['locataire', 'proprietaire', 'copropriétaire'].includes(role);
+  const relevant = RESIDENT_ROLES.includes(role);
   if (!relevant) return null;
 
   const title = role === 'locataire' ? 'Mon logement' : 'Mes lots';
@@ -378,6 +420,34 @@ function HousingSection({ role, housing, loading }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function AutoPaymentSection({ role, enabled, saving, message, error, onToggle }) {
+  if (!RESIDENT_ROLES.includes(role)) return null;
+
+  return (
+    <div style={s.card}>
+      <div style={s.preferenceHeader}>
+        <div>
+          <h3 style={s.sectionTitle}>Prélèvement automatique</h3>
+          <p style={s.preferenceText}>
+            Si cette option est active, une demande de paiement est créée automatiquement pour chaque nouvelle charge liée à votre lot.
+            Elle reste en attente de validation par le comptable.
+          </p>
+        </div>
+        <button
+          type="button"
+          style={enabled ? s.preferenceButtonOn : s.preferenceButtonOff}
+          onClick={onToggle}
+          disabled={saving}
+        >
+          {saving ? 'Mise à jour…' : enabled ? 'Activé' : 'Désactivé'}
+        </button>
+      </div>
+      {message ? <p style={{ ...s.msgBox, ...s.successMsg }}>{message}</p> : null}
+      {error ? <p style={{ ...s.msgBox, ...s.errorMsg }}>{error}</p> : null}
     </div>
   );
 }
@@ -541,6 +611,34 @@ const s = {
   fieldError: { margin: 0, fontSize: 12, color: '#dc2626' },
   errorMsg:   { color: '#dc2626', background: '#fef2f2' },
   successMsg: { color: '#15803d', background: '#f0fdf4' },
+  preferenceHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 16,
+    flexWrap: 'wrap',
+  },
+  preferenceText: { margin: 0, fontSize: 13, color: '#6b7280', lineHeight: 1.5, maxWidth: 460 },
+  preferenceButtonOn: {
+    background: '#15803d',
+    border: 'none',
+    borderRadius: 8,
+    padding: '9px 18px',
+    fontSize: 13,
+    fontWeight: 700,
+    color: '#fff',
+    cursor: 'pointer',
+  },
+  preferenceButtonOff: {
+    background: '#fff',
+    border: '1.5px solid #d1d5db',
+    borderRadius: 8,
+    padding: '9px 18px',
+    fontSize: 13,
+    fontWeight: 700,
+    color: '#374151',
+    cursor: 'pointer',
+  },
   emptyState: { margin: 0, fontSize: 14, color: '#9ca3af' },
   emptyStateBox: {
     display: 'flex', flexDirection: 'column', alignItems: 'center',

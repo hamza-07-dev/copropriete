@@ -8,6 +8,7 @@ import Layout            from './components/Layout';
 // Auth
 import Login            from './pages/auth/Login';
 import Register         from './pages/auth/Register';
+import VerifyEmail      from './pages/auth/VerifyEmail';
 import ForgotPassword   from './pages/auth/ForgotPassword';
 import ResetPassword    from './pages/auth/ResetPassword';
 
@@ -40,7 +41,9 @@ import ResidentsPage     from './pages/residents/ResidentsPage';
 
 // Admin + Syndic + Comptable (financial)
 import ChargeList        from './pages/charges/ChargeList';
+import BudgetList        from './pages/budgets/BudgetList';
 import DepenseList       from './pages/depenses/DepenseList';
+import MyReceiptsPage    from './pages/depenses/MyReceiptsPage';
 
 // Admin only
 import UserList          from './pages/users/UserList';
@@ -60,6 +63,7 @@ export default function App() {
 
           {/* ── Always accessible ── */}
           <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* ── Protected: any authenticated user ── */}
@@ -104,7 +108,13 @@ export default function App() {
               {/* ── Admin + Syndic + Comptable: financial ── */}
               <Route element={<RoleRoute roles={['admin', 'syndic', 'comptable']} />}>
                 <Route path="/charges"  element={<ChargeList />} />
+                <Route path="/budgets"  element={<BudgetList />} />
                 <Route path="/depenses" element={<DepenseList />} />
+              </Route>
+
+              {/* ── Prestataire: payment receipts ── */}
+              <Route element={<RoleRoute roles={['prestataire']} />}>
+                <Route path="/mes-recus" element={<MyReceiptsPage />} />
               </Route>
 
               {/* ── Admin only: user management + verification ── */}

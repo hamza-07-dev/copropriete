@@ -2,145 +2,230 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ScopesSyndicAccess;
+use App\Mail\DepensePaymentMail;
+use App\Models\BudgetItem;
 use App\Models\Depense;
-use App\Models\Incident;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 class DepenseController extends Controller
 {
-    use ScopesSyndicAccess;
-
     public function index(Request $request)
     {
-        $depenses = $this->scopeByImmeubleRelation(
-            Depense::with(['immeuble', 'incident.prestataire', 'prestataire', 'createdBy']),
-            $request->user()
-        )
-            ->when($request->filled('incident_id'), fn ($query) => $query->where('incident_id', $request->integer('incident_id')))
+        if (!$request->user()->hasAnyRole(['admin', 'comptable', 'syndic'])) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé'], 403);
+        }
+
+        $base = Depense::query()
+            ->when($request->filled('budget_id'), fn ($q) => $q->where('budget_id', $request->integer('budget_id')))
+            ->when($request->filled('immeuble_id'), fn ($q) => $q->where('id_immeuble', $request->integer('immeuble_id')))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = '%' . $request->get('search') . '%';
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('libelle', 'like', $search)
+                        ->orWhere('description', 'like', $search)
+                        ->orWhereHas('prestataire', fn ($pq) => $pq->where('name', 'like', $search))
+                        ->orWhereHas('incident', fn ($iq) => $iq->where('titre', 'like', $search));
+                });
+            });
+
+        // Stats on full filtered set (before pagination)
+        $totalAmount  = (clone $base)->sum('montant');
+        $totalCount   = (clone $base)->count();
+        $thisMonth    = (clone $base)
+            ->whereMonth('date_expense', now()->month)
+            ->whereYear('date_expense', now()->year)
+            ->sum('montant');
+
+        $items = $base
+            ->with(['incident', 'prestataire', 'budgetItem.budget', 'immeuble'])
             ->orderByDesc('date_expense')
-            ->orderByDesc('created_at')
             ->paginate((int) $request->get('per_page', 20));
-
-        return response()->json(['success' => true, 'data' => $depenses], 200);
-    }
-
-    public function store(Request $request)
-    {
-        $validated = $this->validatePayload($request);
-
-        if (!$this->syndicCanAccessImmeuble($request->user(), $validated['id_immeuble'])) {
-            return $this->syndicForbiddenResponse();
-        }
-
-        if (!empty($validated['incident_id'])) {
-            $incident = Incident::with('lot')->findOrFail($validated['incident_id']);
-
-            if ((int) $incident->lot?->id_immeuble !== (int) $validated['id_immeuble']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'La dépense doit être liée au même immeuble que l incident.',
-                ], 422);
-            }
-        }
-
-        $validated['created_by_user_id'] = $request->user()->id;
-
-        $depense = Depense::create($validated);
 
         return response()->json([
             'success' => true,
-            'message' => 'Dépense ajoutée avec succès',
-            'data'    => $depense->load(['immeuble', 'incident', 'prestataire', 'createdBy']),
-        ], 201);
+            'data'    => $items,
+            'stats'   => [
+                'total_amount' => (float) $totalAmount,
+                'count'        => (int) $totalCount,
+                'this_month'   => (float) $thisMonth,
+            ],
+        ], 200);
     }
 
     public function show(Request $request, string $id)
     {
-        $depense = $this->scopeByImmeubleRelation(
-            Depense::with(['immeuble', 'incident.prestataire', 'prestataire', 'createdBy']),
-            $request->user()
-        )->findOrFail($id);
-
-        return response()->json(['success' => true, 'data' => $depense], 200);
-    }
-
-    public function update(Request $request, string $id)
-    {
-        $depense = $this->scopeByImmeubleRelation(
-            Depense::query(),
-            $request->user()
-        )->findOrFail($id);
-
-        $validated = $this->validatePayload($request);
-
-        if (!$this->syndicCanAccessImmeuble($request->user(), $validated['id_immeuble'])) {
-            return $this->syndicForbiddenResponse();
+        if (!$request->user()->hasAnyRole(['admin', 'comptable', 'syndic'])) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé'], 403);
         }
 
-        if (!empty($validated['incident_id'])) {
-            $incident = Incident::with('lot')->findOrFail($validated['incident_id']);
+        $item = BudgetItem::with([
+            'budget.immeuble',
+            'depenses.incident',
+            'depenses.intervention',
+            'depenses.prestataire',
+        ])->findOrFail($id);
 
-            if ((int) $incident->lot?->id_immeuble !== (int) $validated['id_immeuble']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'La dépense doit être liée au même immeuble que l incident.',
-                ], 422);
+        return response()->json(['success' => true, 'data' => $this->trackingRow($item, true)], 200);
+    }
+
+    public function myReceipts(Request $request)
+    {
+        $user = $request->user();
+
+        $depenses = Depense::with(['incident', 'budgetItem.budget.immeuble'])
+            ->where('prestataire_id', $user->id)
+            ->where('statut', 'payee')
+            ->orderByDesc('date_paiement')
+            ->get();
+
+        return response()->json(['success' => true, 'data' => $depenses], 200);
+    }
+
+    public function payDepense(Request $request, string $id)
+    {
+        if (!$request->user()->hasAnyRole(['admin', 'comptable'])) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé'], 403);
+        }
+
+        $depense = Depense::with([
+            'prestataire',
+            'incident.lot.immeuble',
+            'budgetItem.budget.immeuble',
+            'intervention',
+        ])->findOrFail($id);
+
+        if ($depense->statut === 'payee') {
+            return response()->json(['success' => false, 'message' => 'Cette dépense a déjà été payée.'], 422);
+        }
+
+        $paidBy    = $request->user();
+        $prestataire = $depense->prestataire;
+        $incident  = $depense->incident;
+        $immeuble  = $depense->budgetItem?->budget?->immeuble ?? $incident?->lot?->immeuble;
+
+        // Generate PDF
+        $pdf = Pdf::loadView('receipts.depense_payment', [
+            'depense'     => $depense,
+            'prestataire' => $prestataire,
+            'paidBy'      => $paidBy,
+            'incident'    => $incident,
+            'immeuble'    => $immeuble,
+        ]);
+
+        $pdfContent  = $pdf->output();
+        $filename    = 'receipts/DEP-' . str_pad($depense->id_depense, 5, '0', STR_PAD_LEFT) . '-' . now()->format('Ymd') . '.pdf';
+
+        Storage::disk('local')->put($filename, $pdfContent);
+
+        $depense->update([
+            'statut'       => 'payee',
+            'date_paiement' => now()->toDateString(),
+            'receipt_path'  => $filename,
+        ]);
+
+        // Send email with PDF attachment to prestataire
+        if ($prestataire?->email) {
+            try {
+                Mail::to($prestataire->email)->send(
+                    new DepensePaymentMail($depense, $prestataire, $paidBy, $pdfContent)
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Could not send payment receipt email.', [
+                    'depense_id'     => $depense->id_depense,
+                    'prestataire_id' => $prestataire->id,
+                    'error'          => $e->getMessage(),
+                ]);
             }
         }
 
-        $depense->update($validated);
-
         return response()->json([
             'success' => true,
-            'message' => 'Dépense modifiée avec succès',
-            'data'    => $depense->load(['immeuble', 'incident', 'prestataire', 'createdBy']),
+            'message' => 'Paiement enregistré et reçu envoyé au prestataire.',
+            'data'    => [
+                'id_depense'    => $depense->id_depense,
+                'statut'        => $depense->statut,
+                'date_paiement' => $depense->date_paiement,
+                'receipt_path'  => $depense->receipt_path,
+            ],
         ], 200);
     }
 
-    public function destroy(Request $request, string $id)
+    public function downloadReceipt(Request $request, string $id)
     {
-        $depense = $this->scopeByImmeubleRelation(
-            Depense::query(),
-            $request->user()
-        )->findOrFail($id);
-        $depense->delete();
+        $user    = $request->user();
+        $depense = Depense::with(['prestataire'])->findOrFail($id);
 
-        return response()->json(['success' => true, 'message' => 'Dépense supprimée avec succès'], 200);
+        $isAdminOrComptable = $user->hasAnyRole(['admin', 'comptable', 'syndic']);
+        $isOwner = $depense->prestataire_id && (int) $depense->prestataire_id === (int) $user->id;
+
+        if (!$isAdminOrComptable && !$isOwner) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé'], 403);
+        }
+
+        if (!$depense->receipt_path || !Storage::disk('local')->exists($depense->receipt_path)) {
+            return response()->json(['success' => false, 'message' => 'Reçu non disponible.'], 404);
+        }
+
+        $content  = Storage::disk('local')->get($depense->receipt_path);
+        $filename = 'recu-paiement-DEP-' . str_pad($depense->id_depense, 5, '0', STR_PAD_LEFT) . '.pdf';
+
+        return response($content, 200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 
-    private function validatePayload(Request $request): array
+    public function store()
     {
-        $payload = $request->all();
+        return $this->manualMutationDisabled();
+    }
 
-        if (!isset($payload['libelle']) && isset($payload['titre'])) {
-            $payload['libelle'] = $payload['titre'];
+    public function update()
+    {
+        return $this->manualMutationDisabled();
+    }
+
+    public function destroy()
+    {
+        return $this->manualMutationDisabled();
+    }
+
+    private function trackingRow(BudgetItem $item, bool $includeEntries = false): array
+    {
+        $consumed = (float) ($item->depenses_total ?? $item->montant_consomme ?? 0);
+        $planned = (float) $item->montant_prevu;
+
+        $row = [
+            'id' => $item->id,
+            'budget_item_id' => $item->id,
+            'budget_id' => $item->budget_id,
+            'libelle' => $item->libelle,
+            'categorie' => $item->categorie,
+            'description' => $item->description,
+            'montant_prevu' => $planned,
+            'montant_consomme' => $consumed,
+            'restant' => $planned - $consumed,
+            'taux_consommation' => $planned > 0 ? round(($consumed / $planned) * 100, 2) : null,
+            'depenses_count' => $item->depenses_count ?? $item->depenses()->count(),
+            'budget' => $item->budget,
+            'immeuble' => $item->budget?->immeuble,
+        ];
+
+        if ($includeEntries) {
+            $row['depenses'] = $item->depenses;
         }
 
-        if (!isset($payload['date_expense']) && isset($payload['date_depense'])) {
-            $payload['date_expense'] = $payload['date_depense'];
-        }
+        return $row;
+    }
 
-        if (!isset($payload['id_immeuble']) && isset($payload['immeuble_id'])) {
-            $payload['id_immeuble'] = $payload['immeuble_id'];
-        }
-
-        $request->replace($payload);
-
-        $validated = $request->validate([
-            'libelle'            => 'required|string|max:255',
-            'description'        => 'nullable|string',
-            'montant'            => 'required|numeric|min:0',
-            'categorie'          => 'nullable|string|max:100',
-            'date_expense'       => 'required|date',
-            'id_immeuble'        => 'required|exists:immeubles,id_immeuble',
-            'incident_id'        => 'nullable|exists:incidents,id_incident',
-            'prestataire_id'     => 'nullable|exists:users,id',
-            'created_by_user_id' => 'nullable|exists:users,id',
-        ]);
-
-        $validated['description'] = trim((string) ($validated['description'] ?? ''));
-
-        return $validated;
+    private function manualMutationDisabled()
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'La création et la modification manuelles des dépenses sont désactivées. Les dépenses proviennent des interventions validées et du suivi budgétaire.',
+        ], 405);
     }
 }

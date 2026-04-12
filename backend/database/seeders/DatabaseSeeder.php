@@ -68,6 +68,13 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        collect([$admin, $syndicOne, $syndicTwo, $ownerOne, $ownerTwo])->each(function (User $user): void {
+            $user->forceFill([
+                'email_verified_at' => $user->email_verified_at ?? now(),
+                'email_verification_status' => 'verified',
+            ])->save();
+        });
+
         $immeubleOne = Immeuble::updateOrCreate(
             ['nom' => 'Residence Atlas'],
             [

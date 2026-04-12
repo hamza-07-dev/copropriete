@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
  * - Authenticated → render the child route.
  */
 export default function PrivateRoute() {
-  const { user, authLoading } = useAuth();
+  const { user, authLoading, isEmailVerified } = useAuth();
   const location = useLocation();
 
   // Show spinner only during the initial token verification on app load.
@@ -19,6 +19,20 @@ export default function PrivateRoute() {
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!isEmailVerified) {
+    return (
+      <Navigate
+        to="/verify-email"
+        state={{
+          email: user.email,
+          from: location,
+          message: "Votre adresse email n'est pas encore vérifiée.",
+        }}
+        replace
+      />
+    );
   }
 
   return <Outlet />;

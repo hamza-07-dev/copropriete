@@ -65,12 +65,23 @@ export default function Register() {
     setErrors({});
 
     try {
-      await register({
+      const data = await register({
         name: form.name.trim(),
         email: normalizeEmail(form.email),
         password: form.password,
         password_confirmation: form.password_confirmation,
         role: form.role,
+      });
+
+      const email = data.email || normalizeEmail(form.email);
+
+      navigate(`/verify-email?email=${encodeURIComponent(email)}`, {
+        replace: true,
+        state: {
+          email,
+          message: data.message || 'Un code de vérification a été envoyé à votre adresse email.',
+          expiresInMinutes: data.expires_in_minutes,
+        },
       });
     } catch (err) {
       const data = err.response?.data;

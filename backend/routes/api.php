@@ -9,6 +9,7 @@ use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\InterventionController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\ChargeController;
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\DepenseController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
@@ -29,6 +30,8 @@ use App\Http\Controllers\ChargeTemplateController;
 // Public routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/auth/verify-email-code', [AuthController::class, 'verifyEmailCode']);
+Route::post('/auth/resend-email-code', [AuthController::class, 'resendEmailCode']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 Route::post('/webhooks/paypal', [PaiementController::class, 'paypalWebhook']);
@@ -37,16 +40,19 @@ Route::post('/webhooks/paypal', [PaiementController::class, 'paypalWebhook']);
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/profile', [AuthController::class, 'profile']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::middleware('email.verified')->group(function () {
+
     Route::put('/profile', [AuthController::class, 'updateProfile']);
     Route::get('/profile/details', [ProfileController::class, 'details']);
     Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto']);
     Route::post('/profile/verification-submit', [ProfileController::class, 'submitVerification']);
-    Route::post('/logout', [AuthController::class, 'logout']);
-
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/search', [SearchController::class, 'index']);
     Route::get('charges', [ChargeController::class, 'index']);
     Route::get('charges/{charge}', [ChargeController::class, 'show']);
+    Route::get('finance/balances', [BudgetController::class, 'balances']);
 
     // Charge templates — readable by admin/syndic/comptable
     Route::get('charge-templates', [ChargeTemplateController::class, 'index']);
@@ -58,7 +64,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin,syndic,comptable')->group(function () {
         Route::get('depenses', [DepenseController::class, 'index']);
         Route::get('depenses/{depense}', [DepenseController::class, 'show']);
-        Route::post('depenses', [DepenseController::class, 'store']);
+    });
+
+    // Prestataire receipt area — dedicated namespace, no role restriction beyond auth+email
+    // These are separate from the admin depenses area to avoid any route shadowing
+    Route::get('prestataire/receipts', [DepenseController::class, 'myReceipts']);
+    Route::get('prestataire/receipts/{depense}/download', [DepenseController::class, 'downloadReceipt']);
+
+    // Receipt download for admin/syndic/comptable via depenses area
+    Route::middleware('role:admin,syndic,comptable')->group(function () {
+        Route::get('depenses/{depense}/receipt', [DepenseController::class, 'downloadReceipt']);
+    });
+
+    Route::middleware('role:admin,comptable')->group(function () {
+        Route::post('depenses/{depense}/pay', [DepenseController::class, 'payDepense']);
     });
 
     // All authenticated users can read annonces
@@ -132,6 +151,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('incidents/{incident}/affecter',          [IncidentController::class, 'affecter']);
         Route::put('incidents/{incident}/resoudre',          [IncidentController::class, 'resoudre']);
         Route::post('incidents/{incident}/interventions',    [IncidentController::class, 'addIntervention']);
+        Route::put('incidents/{incident}/interventions/{intervention}/validate', [IncidentController::class, 'validateIntervention']);
+        Route::put('incidents/{incident}/interventions/{intervention}/reject',   [IncidentController::class, 'rejectIntervention']);
         Route::post('interventions',                         [InterventionController::class, 'store']);
         Route::put('interventions/{intervention}',           [InterventionController::class, 'update']);
         Route::patch('interventions/{intervention}',         [InterventionController::class, 'update']);
@@ -158,15 +179,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('locataires', LocataireController::class);
     });
 
+    // Budget read access — admin, comptable, and syndic (needed for intervention validation)
+    Route::middleware('role:admin,syndic,comptable')->group(function () {
+        Route::get('budgets', [BudgetController::class, 'index']);
+        Route::get('budgets/{budget}', [BudgetController::class, 'show']);
+    });
+
     // Finance mutations — comptable is the main operator; admin keeps override.
     Route::middleware('role:admin,comptable')->group(function () {
         Route::post('charges', [ChargeController::class, 'store']);
         Route::put('charges/{charge}', [ChargeController::class, 'update']);
         Route::patch('charges/{charge}', [ChargeController::class, 'update']);
         Route::delete('charges/{charge}', [ChargeController::class, 'destroy']);
-        Route::put('depenses/{depense}', [DepenseController::class, 'update']);
-        Route::patch('depenses/{depense}', [DepenseController::class, 'update']);
-        Route::delete('depenses/{depense}', [DepenseController::class, 'destroy']);
+        Route::post('budgets', [BudgetController::class, 'store']);
+        Route::put('budgets/{budget}', [BudgetController::class, 'update']);
+        Route::patch('budgets/{budget}', [BudgetController::class, 'update']);
+        Route::post('budgets/{budget}/activate', [BudgetController::class, 'activate']);
+        Route::post('budgets/{budget}/close', [BudgetController::class, 'close']);
+        Route::delete('budgets/{budget}', [BudgetController::class, 'destroy']);
         // Charge template write
         Route::post('charge-templates', [ChargeTemplateController::class, 'store']);
         Route::put('charge-templates/{template}', [ChargeTemplateController::class, 'update']);
@@ -182,5 +212,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('documents', [DocumentController::class, 'store']);
         Route::put('documents/{document}', [DocumentController::class, 'update']);
         Route::patch('documents/{document}', [DocumentController::class, 'update']);
+    });
+
     });
 });

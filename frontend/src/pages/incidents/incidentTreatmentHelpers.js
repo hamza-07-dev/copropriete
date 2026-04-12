@@ -1,6 +1,8 @@
 const STATUS_KEYS = {
   reported: 'signal\u00e9',
   inProgress: 'en_cours',
+  waitingAdminValidation: 'en_attente_validation_admin',
+  correctionRequested: 'correction_demandee',
   resolved: 'r\u00e9solu',
 };
 
@@ -53,12 +55,12 @@ export function buildTimelineEntries(incident) {
 
   (incident.interventions || []).forEach((intervention) => {
     entries.push({
-      id: `intervention-${intervention.id}`,
+      id: `intervention-${intervention.id_intervention || intervention.id}`,
       type: 'intervention',
       title: getInterventionTitle(intervention),
       actor: intervention.utilisateur?.name || incident.prestataire?.name || 'Intervention',
       date: intervention.date_intervention || intervention.created_at,
-      note: intervention.description || 'Intervention enregistree.',
+      note: [intervention.description, intervention.notes].filter(Boolean).join('\n') || 'Intervention enregistree.',
       badge: getInterventionStatusMeta(intervention.statut).label,
     });
   });
@@ -113,6 +115,20 @@ export function getStatusMeta(status) {
       dotClass: 'sd-g',
       summaryClass: 'b-res',
     },
+    [STATUS_KEYS.waitingAdminValidation]: {
+      key: STATUS_KEYS.waitingAdminValidation,
+      label: 'Validation admin',
+      badgeClass: 's-enc',
+      dotClass: 'sd-b',
+      summaryClass: 'b-enc',
+    },
+    [STATUS_KEYS.correctionRequested]: {
+      key: STATUS_KEYS.correctionRequested,
+      label: 'Correction demandee',
+      badgeClass: 's-sig',
+      dotClass: 'sd-a',
+      summaryClass: 'b-sig',
+    },
   };
 
   return map[status] || map[STATUS_KEYS.reported];
@@ -147,6 +163,10 @@ export function getInterventionStatusMeta(status) {
     [INTERVENTION_STATUS_KEYS.planned]: { key: INTERVENTION_STATUS_KEYS.planned, label: 'Planifiee' },
     en_cours: { key: 'en_cours', label: 'En cours' },
     'termin\u00e9e': { key: 'termin\u00e9e', label: 'Terminee' },
+    brouillon: { key: 'brouillon', label: 'Brouillon' },
+    soumise: { key: 'soumise', label: 'Soumise' },
+    'valid\u00e9e': { key: 'valid\u00e9e', label: 'Validee' },
+    rejetee: { key: 'rejetee', label: 'Rejetee' },
   };
 
   return map[status] || { key: status, label: status || 'Intervention' };

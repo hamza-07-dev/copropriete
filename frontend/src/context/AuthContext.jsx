@@ -41,7 +41,7 @@ export function AuthProvider({ children }) {
       .finally(() => setAuthLoading(false));
   }, []);
 
-  // Internal helper used by login() and register().
+  // Internal helper used by login() and email verification.
   const syncAuth = (token, userData) => {
     localStorage.setItem('auth_token', token);
     localStorage.setItem('auth_user', JSON.stringify(userData));
@@ -75,8 +75,20 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     const { data } = await api.post('/register', payload);
-    syncAuth(data.token, data.user);
-    return data.user;
+    return data;
+  };
+
+  const verifyEmailCode = async ({ email, code }) => {
+    const { data } = await api.post('/auth/verify-email-code', { email, code });
+    if (data.token && data.user) {
+      syncAuth(data.token, data.user);
+    }
+    return data;
+  };
+
+  const resendEmailCode = async (email) => {
+    const { data } = await api.post('/auth/resend-email-code', { email });
+    return data;
   };
 
   const clearAuth = () => {
@@ -118,6 +130,8 @@ export function AuthProvider({ children }) {
 
   /** True when the user has full access (trusted role OR manually verified). */
   const isVerified = !needsVerification || verificationStatus === 'verified';
+  const emailVerificationStatus = user?.email_verification_status ?? null;
+  const isEmailVerified = user ? emailVerificationStatus === 'verified' || !!user.email_verified_at : false;
 
   return (
     <AuthContext.Provider
@@ -130,6 +144,8 @@ export function AuthProvider({ children }) {
         clearAuth,
         login,
         register,
+        verifyEmailCode,
+        resendEmailCode,
         logout,
         isAuthenticated,
         isAdmin,
@@ -146,6 +162,8 @@ export function AuthProvider({ children }) {
         needsVerification,
         verificationStatus,
         isVerified,
+        emailVerificationStatus,
+        isEmailVerified,
       }}
     >
       {children}

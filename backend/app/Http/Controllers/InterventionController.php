@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ScopesSyndicAccess;
 use App\Models\Intervention;
+use App\Services\Billing\BudgetConsumptionService;
 use Illuminate\Http\Request;
 
 class InterventionController extends Controller
@@ -38,9 +39,11 @@ class InterventionController extends Controller
 
         $validated = $request->validate([
             'date_intervention' => 'required|date',
-            'statut'            => 'required|string|in:planifiée,en_cours,terminée',
+            'statut'            => 'required|string|in:planifiée,en_cours,terminée,brouillon,soumise,validée,rejetée',
             'cout'              => 'nullable|numeric|min:0',
             'description'       => 'nullable|string',
+            'notes'             => 'nullable|string',
+            'status_suggestion' => 'nullable|string|in:en_cours,terminee,terminée',
             'id_incident'       => 'required|exists:incidents,id_incident',
         ]);
 
@@ -100,7 +103,7 @@ class InterventionController extends Controller
         return response()->json(['success' => true, 'data' => $intervention], 200);
     }
 
-    public function update(Request $request, string $id)
+    public function update(Request $request, string $id, BudgetConsumptionService $budgetConsumption)
     {
         $user         = $request->user();
         $interventionQuery = Intervention::query();
@@ -120,12 +123,50 @@ class InterventionController extends Controller
 
         $validated = $request->validate([
             'date_intervention' => 'required|date',
-            'statut'            => 'required|string|in:planifiée,en_cours,terminée',
+            'statut'            => 'required|string|in:planifiée,en_cours,terminée,brouillon,soumise,validée,rejetée',
             'cout'              => 'nullable|numeric|min:0',
             'description'       => 'nullable|string',
+            'notes'             => 'nullable|string',
+            'status_suggestion' => 'nullable|string|in:en_cours,terminee,terminée',
         ]);
 
+        $oldStatut = $intervention->statut;
         $intervention->update($validated);
+
+        // When an admin/syndic directly sets statut to 'validée' via this endpoint,
+        // auto-create the depense using BudgetConsumptionService (same logic as validateIntervention).
+        // This handles edits from the standalone intervention list.
+        if ($user->hasAnyRole(['admin', 'syndic'])
+            && isset($validated['statut'])
+            && $validated['statut'] === 'validée'
+            && $oldStatut !== 'validée'
+        ) {
+            $fresh = $intervention->fresh(['incident.lot.immeuble', 'incident.prestataire']);
+            $incident = $fresh?->incident;
+
+            if ($incident && (float) ($fresh->cout ?? 0) > 0) {
+                $immeubleId = $incident->lot?->id_immeuble;
+                $budget = $immeubleId ? $budgetConsumption->resolveActiveBudget((int) $immeubleId) : null;
+
+                if ($budget) {
+                    try {
+                        $budgetConsumption->createFromValidatedIntervention(
+                            $incident,
+                            $fresh,
+                            $user,
+                            $budget,
+                            null
+                        );
+                    } catch (\Throwable) {
+                        // Non-fatal: depense creation failed (e.g. budget mismatch).
+                        // Intervention is already saved; log and continue.
+                        \Illuminate\Support\Facades\Log::warning(
+                            "InterventionController: depense creation skipped for intervention #{$fresh->id_intervention}."
+                        );
+                    }
+                }
+            }
+        }
 
         return response()->json([
             'success' => true,

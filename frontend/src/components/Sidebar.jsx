@@ -31,6 +31,7 @@ const ICONS = {
   immeubles: <Icon><path d="M1 22h22" /><path d="M3 22V6l9-4 9 4v16" /><path d="M9 22V12h6v10" /></Icon>,
   lots: <Icon><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></Icon>,
   charges: <Icon><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6" /></Icon>,
+  budgets: <Icon><path d="M4 19V5a2 2 0 012-2h12a2 2 0 012 2v14" /><path d="M8 7h8" /><path d="M8 11h8" /><path d="M8 15h5" /></Icon>,
   depenses: <Icon><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></Icon>,
   documents: <Icon><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="12" y1="18" x2="12" y2="12" /><line x1="9" y1="15" x2="15" y2="15" /></Icon>,
   residents: <Icon><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></Icon>,
@@ -59,12 +60,14 @@ function buildNavSections(role) {
   const NOTIFS = item('/notifications', 'Notifications', 'notifications');
   const DOCUMENTS = item('/documents', 'Documents', 'documents');
   const CHARGES = item('/charges', 'Charges', 'charges');
+  const BUDGETS = item('/budgets', 'Budgets', 'budgets');
   const DEPENSES = item('/depenses', 'Depenses', 'depenses');
   const RESIDENTS = item('/residents', 'Residents', 'residents');
 
   const MGMT = [
     item('/immeubles', 'Immeubles', 'immeubles'),
     item('/lots', 'Lots', 'lots'),
+    BUDGETS,
     CHARGES,
     DEPENSES,
     DOCUMENTS,
@@ -74,13 +77,13 @@ function buildNavSections(role) {
   switch (role) {
     case 'prestataire':
       return [
-        { label: null, items: [DASHBOARD, item('/incidents', 'Mes interventions', 'tool'), MESSAGES] },
+        { label: null, items: [DASHBOARD, item('/incidents', 'Mes interventions', 'tool'), MESSAGES, item('/mes-recus', 'Mes reçus', 'depenses')] },
       ];
 
     case 'comptable':
       return [
-        { label: null, items: [DASHBOARD] },
-        { label: 'Gestion comptable', items: [CHARGES, PAIEMENTS, DEPENSES, DOCUMENTS] },
+        { label: null, items: [DASHBOARD, item('/incidents', 'Incidents', 'incidents')] },
+        { label: 'Gestion comptable', items: [BUDGETS, CHARGES, PAIEMENTS, DEPENSES, DOCUMENTS] },
       ];
 
     case 'locataire':

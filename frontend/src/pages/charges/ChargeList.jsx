@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createCharge, deleteCharge, getCharges, updateCharge } from '../../services/chargeService';
 import { getImmeubles } from '../../services/immeubleService';
 import { getLots } from '../../services/lotService';
+import { getBudgets } from '../../services/budgetService';
 import { useAuth } from '../../context/AuthContext';
 
 const INITIAL_FILTERS = {
@@ -20,9 +21,11 @@ const INITIAL_FORM = {
   description: '',
   id_immeuble: '',
   lot_id: '',
+  budget_id: '',
   due_date: '',
   date_charge: new Date().toISOString().slice(0, 10),
   charge_kind: 'variable',
+  charge_type: 'courante',
   category: 'other',
   status: 'published',
   period_label: '',
@@ -49,6 +52,18 @@ const CHARGE_KIND_LABELS = {
   fixed: 'Fixe',
   variable: 'Variable',
   exceptional: 'Exceptionnelle',
+  courant: 'Courant',
+  travaux: 'Travaux',
+};
+
+const CHARGE_TYPE_LABELS = {
+  courante: 'Courante',
+  exceptionnelle: 'Exceptionnelle',
+};
+
+const TYPE_LABELS = {
+  courant: 'Budget courant',
+  travaux: 'Budget travaux',
 };
 
 export default function ChargeList() {
@@ -59,6 +74,7 @@ export default function ChargeList() {
   const [charges, setCharges] = useState([]);
   const [immeubles, setImmeubles] = useState([]);
   const [lots, setLots] = useState([]);
+  const [budgets, setBudgets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -72,22 +88,24 @@ export default function ChargeList() {
     setError('');
 
     try {
-      const [chargeRes, immeubleRes, lotRes] = await Promise.all([
+      const [chargeRes, immeubleRes, lotRes, budgetRes] = await Promise.all([
         getCharges({ ...filters, per_page: 100 }),
         getImmeubles(1),
         getLots(1),
+        canManage ? getBudgets({ per_page: 200 }) : Promise.resolve({ data: { data: { data: [] } } }),
       ]);
 
       setCharges(chargeRes.data.data?.data || []);
       setImmeubles(immeubleRes.data.data?.data || []);
       setLots(lotRes.data.data?.data || []);
+      setBudgets(budgetRes.data.data?.data || []);
     } catch (err) {
       const apiMessage = err.response?.data?.message;
       setError(apiMessage ? `Impossible de charger les charges : ${apiMessage}` : 'Impossible de charger les charges.');
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, canManage]);
 
   useEffect(() => {
     load();
@@ -108,6 +126,8 @@ export default function ChargeList() {
         charge.notes,
         charge.immeuble?.nom,
         charge.lot?.numero_lot,
+        charge.budget?.year,
+        charge.charge_type,
         charge.period_label,
       ]
         .filter(Boolean)
@@ -122,6 +142,11 @@ export default function ChargeList() {
     if (!form.id_immeuble) return lots;
     return lots.filter((lot) => String(lot.id_immeuble) === String(form.id_immeuble));
   }, [form.id_immeuble, lots]);
+
+  const filteredBudgets = useMemo(() => {
+    if (!form.id_immeuble) return budgets;
+    return budgets.filter((budget) => String(budget.immeuble_id) === String(form.id_immeuble));
+  }, [budgets, form.id_immeuble]);
 
   const openCreate = () => {
     setEditing(null);
@@ -138,9 +163,11 @@ export default function ChargeList() {
       description: charge.description || '',
       id_immeuble: String(charge.id_immeuble || ''),
       lot_id: charge.lot_id ? String(charge.lot_id) : '',
+      budget_id: charge.budget_id ? String(charge.budget_id) : '',
       due_date: charge.due_date || '',
       date_charge: charge.date_charge || new Date().toISOString().slice(0, 10),
       charge_kind: charge.charge_kind || 'variable',
+      charge_type: charge.charge_type || (charge.charge_kind === 'travaux' || charge.charge_kind === 'exceptional' ? 'exceptionnelle' : 'courante'),
       category: charge.category || 'other',
       status: charge.status || 'published',
       period_label: charge.period_label || '',
@@ -160,9 +187,11 @@ export default function ChargeList() {
       description: form.description?.trim() || '',
       id_immeuble: Number(form.id_immeuble),
       lot_id: form.lot_id ? Number(form.lot_id) : null,
+      budget_id: form.budget_id ? Number(form.budget_id) : null,
       due_date: form.due_date || null,
       date_charge: form.date_charge,
       charge_kind: form.charge_kind,
+      charge_type: form.charge_type,
       category: form.category,
       status: form.status,
       period_label: form.period_label || null,
@@ -241,6 +270,8 @@ export default function ChargeList() {
             <option value="fixed">Fixe</option>
             <option value="variable">Variable</option>
             <option value="exceptional">Exceptionnelle</option>
+            <option value="courant">Courant</option>
+            <option value="travaux">Travaux</option>
           </select>
           <select style={s.select} value={filters.category} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}>
             <option value="">Toutes catégories</option>
@@ -272,6 +303,7 @@ export default function ChargeList() {
               <th style={s.th}>Montant</th>
               <th style={s.th}>Type</th>
               <th style={s.th}>Catégorie</th>
+              <th style={s.th}>Budget</th>
               <th style={s.th}>Statut</th>
               <th style={s.th}>Immeuble / lot</th>
               <th style={s.th}>Période</th>
@@ -283,7 +315,7 @@ export default function ChargeList() {
             {loading ? (
               Array.from({ length: 6 }).map((_, index) => (
                 <tr key={index}>
-                  <td style={s.td} colSpan={canManage ? 9 : 8}>Chargement...</td>
+                  <td style={s.td} colSpan={canManage ? 10 : 9}>Chargement...</td>
                 </tr>
               ))
             ) : visibleCharges.length ? (
@@ -294,8 +326,14 @@ export default function ChargeList() {
                     <div style={s.muted}>{charge.description || charge.notes || '-'}</div>
                   </td>
                   <td style={s.td}>{formatMoney(charge.montant)}</td>
-                  <td style={s.td}><Badge label={formatChargeKind(charge.charge_kind)} tone="blue" /></td>
+                  <td style={s.td}>
+                    <Badge label={formatChargeType(charge.charge_type) || formatChargeKind(charge.charge_kind)} tone="blue" />
+                    <div style={s.muted}>{formatChargeKind(charge.charge_kind)}</div>
+                  </td>
                   <td style={s.td}><Badge label={formatCategory(charge.category)} tone="gray" /></td>
+                  <td style={s.td}>
+                    {charge.budget ? `${charge.budget.year || ''} ${TYPE_LABELS[charge.budget.type] || charge.budget.type}`.trim() : '-'}
+                  </td>
                   <td style={s.td}><StatusBadge status={charge.status} /></td>
                   <td style={s.td}>{charge.immeuble?.nom || '-'}{charge.lot?.numero_lot ? ` / ${charge.lot.numero_lot}` : ''}</td>
                   <td style={s.td}>{charge.period_label || '-'}</td>
@@ -312,7 +350,7 @@ export default function ChargeList() {
               ))
             ) : (
               <tr>
-                <td style={s.emptyCell} colSpan={canManage ? 9 : 8}>Aucune charge</td>
+                <td style={s.emptyCell} colSpan={canManage ? 10 : 9}>Aucune charge</td>
               </tr>
             )}
           </tbody>
@@ -345,11 +383,29 @@ export default function ChargeList() {
                   {filteredLots.map((lot) => <option key={lot.id_lot} value={lot.id_lot}>{lot.numero_lot}</option>)}
                 </select>
               </Field>
-              <Field label="Type">
+              <Field label="Budget annuel">
+                <select style={s.select} value={form.budget_id} onChange={(event) => setForm((current) => ({ ...current, budget_id: event.target.value }))}>
+                  <option value="">Aucun budget</option>
+                  {filteredBudgets.map((budget) => (
+                    <option key={budget.id} value={budget.id}>
+                      {budget.year || 'Sans année'} - {TYPE_LABELS[budget.type] || budget.type}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Nature">
+                <select style={s.select} value={form.charge_type} onChange={(event) => setForm((current) => ({ ...current, charge_type: event.target.value }))}>
+                  <option value="courante">Courante</option>
+                  <option value="exceptionnelle">Exceptionnelle</option>
+                </select>
+              </Field>
+              <Field label="Type historique">
                 <select style={s.select} value={form.charge_kind} onChange={(event) => setForm((current) => ({ ...current, charge_kind: event.target.value }))}>
                   <option value="fixed">Fixe</option>
                   <option value="variable">Variable</option>
                   <option value="exceptional">Exceptionnelle</option>
+                  <option value="courant">Courant</option>
+                  <option value="travaux">Travaux</option>
                 </select>
               </Field>
               <Field label="Catégorie">
@@ -408,6 +464,10 @@ function formatCategory(value) {
 
 function formatChargeKind(value) {
   return CHARGE_KIND_LABELS[value] || value || '-';
+}
+
+function formatChargeType(value) {
+  return CHARGE_TYPE_LABELS[value] || '';
 }
 
 function StatusBadge({ status }) {

@@ -12,6 +12,7 @@ class Charge extends Model
     protected $appends = [
         'assigned_to_name',
         'assigned_to_role',
+        'statut',
     ];
 
     protected $fillable = [
@@ -26,6 +27,8 @@ class Charge extends Model
 
         // ── New fields ────────────────────────────────────────────────────────
         'template_id',   // nullable — which template generated this charge
+        'budget_id',     // nullable — budget/appel de fonds origin
+        'budget_item_id', // nullable — budget breakdown line origin
         'lot_id',        // nullable — lot-specific charge (null = building-wide)
         'user_id',       // nullable — targeted payer (null = determined at payment time)
         'created_by_user_id',
@@ -33,6 +36,7 @@ class Charge extends Model
         'period_label',  // e.g. "2026-04"
         'due_date',
         'charge_kind',   // fixed | variable | exceptional
+        'charge_type',   // courante | exceptionnelle
         'category',      // water | electricity | parking | internet | syndic | maintenance | repair | other
         'source_type',   // auto | manual
         'status',        // draft | published | partially_paid | paid | overdue | cancelled
@@ -49,6 +53,16 @@ class Charge extends Model
     public function template()
     {
         return $this->belongsTo(ChargeTemplate::class, 'template_id');
+    }
+
+    public function budget()
+    {
+        return $this->belongsTo(Budget::class);
+    }
+
+    public function budgetItem()
+    {
+        return $this->belongsTo(BudgetItem::class);
     }
 
     public function lot()
@@ -90,6 +104,32 @@ class Charge extends Model
         return match ($role) {
             'copropriétaire', 'coproprietaire', 'propriétaire' => 'proprietaire',
             default => $role,
+        };
+    }
+
+    public function getStatutAttribute(): string
+    {
+        return match ($this->status) {
+            'paid' => 'payee',
+            'overdue' => 'en_retard',
+            'cancelled' => 'annulee',
+            'draft' => 'brouillon',
+            default => 'en_attente',
+        };
+    }
+
+    public function setStatutAttribute(?string $value): void
+    {
+        if (!$value) {
+            return;
+        }
+
+        $this->attributes['status'] = match ($value) {
+            'payee', 'payé', 'payée' => 'paid',
+            'en_retard' => 'overdue',
+            'annulee', 'annulée' => 'cancelled',
+            'brouillon' => 'draft',
+            default => 'published',
         };
     }
 

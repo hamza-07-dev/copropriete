@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { getStatusMeta } from './incidentTreatmentHelpers';
 
-const STATUS_SEQUENCE = ['signal\u00e9', 'en_cours', 'r\u00e9solu'];
+const STATUS_SEQUENCE = ['signal\u00e9', 'en_cours', 'en_attente_validation_admin', 'correction_demandee', 'r\u00e9solu'];
 
 export default function StatusWorkflowCard({
   incident,

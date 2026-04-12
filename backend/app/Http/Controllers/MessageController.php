@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Message;
+use App\Services\EmailNotificationService;
 use Illuminate\Http\Request;
 
 class MessageController extends Controller
@@ -16,7 +17,7 @@ class MessageController extends Controller
         return response()->json(['success' => true, 'data' => $messages], 200);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, EmailNotificationService $emailNotifications)
     {
         $validated = $request->validate([
             'contenu' => 'required|string',
@@ -32,6 +33,8 @@ class MessageController extends Controller
             'date_message' => now(),
             'lu' => true,
         ]);
+
+        $emailNotifications->sendNewMessage($message);
 
         return response()->json([
             'success' => true,

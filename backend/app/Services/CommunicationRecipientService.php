@@ -3,7 +3,11 @@
 namespace App\Services;
 
 use App\Models\Annonce;
+use App\Models\Charge;
+use App\Models\Document;
+use App\Models\Incident;
 use App\Models\User;
+use App\Services\Billing\BillingAccessService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -16,6 +20,134 @@ class CommunicationRecipientService
         }
 
         return $this->buildingResidentQuery([(int) $annonce->id_immeuble])->get();
+    }
+
+    public function documentRecipients(Document $document): Collection
+    {
+        if (!$document->id_immeuble) {
+            return collect();
+        }
+
+        return $this->buildingResidentQuery([(int) $document->id_immeuble])
+            ->where('users.id', '!=', (int) ($document->uploaded_by ?? 0))
+            ->get();
+    }
+
+    public function urgentIncidentRecipients(Incident $incident): Collection
+    {
+        $incident->loadMissing('lot.immeuble', 'prestataire');
+
+        $query = User::query()
+            ->with(['role', 'notificationPreference'])
+            ->whereNotNull('email')
+            ->whereHas('role', function (Builder $roleQuery) {
+                $roleQuery->whereIn('nom_role', ['admin', 'syndic']);
+            });
+
+        $immeuble = $incident->lot?->immeuble;
+
+        return $query
+            ->where(function (Builder $userQuery) use ($immeuble) {
+                $userQuery->whereHas('role', fn (Builder $roleQuery) => $roleQuery->where('nom_role', 'admin'));
+
+                if ($immeuble?->id_syndic) {
+                    $userQuery->orWhere('id', $immeuble->id_syndic);
+                }
+            })
+            ->get()
+            ->when($incident->prestataire, function (Collection $users) use ($incident) {
+                return $users->push($incident->prestataire)->unique('id')->values();
+            });
+    }
+
+    public function incidentAdminReviewRecipients(Incident $incident): Collection
+    {
+        $incident->loadMissing('lot.immeuble');
+
+        $immeuble = $incident->lot?->immeuble;
+
+        return User::query()
+            ->with(['role', 'notificationPreference'])
+            ->whereNotNull('email')
+            ->whereHas('role', fn (Builder $roleQuery) => $roleQuery->whereIn('nom_role', ['admin', 'syndic']))
+            ->where(function (Builder $userQuery) use ($immeuble) {
+                $userQuery->whereHas('role', fn (Builder $roleQuery) => $roleQuery->where('nom_role', 'admin'));
+
+                if ($immeuble?->id_syndic) {
+                    $userQuery->orWhere('id', $immeuble->id_syndic);
+                }
+            })
+            ->get()
+            ->unique('id')
+            ->values();
+    }
+
+    /**
+     * Returns admin + syndic (scoped to building) + all comptable users.
+     * Used when a prestataire submits a treatment that requires financial validation.
+     */
+    public function incidentValidationRecipients(Incident $incident): Collection
+    {
+        $reviewers = $this->incidentAdminReviewRecipients($incident);
+
+        $comptables = User::query()
+            ->with(['role', 'notificationPreference'])
+            ->whereNotNull('email')
+            ->whereHas('role', fn (Builder $roleQuery) => $roleQuery->where('nom_role', 'comptable'))
+            ->get();
+
+        return $reviewers->concat($comptables)->unique('id')->values();
+    }
+
+    public function incidentResidentRecipient(Incident $incident): ?User
+    {
+        $incident->loadMissing('lot.proprietaire', 'lot.locations.locataire.user');
+
+        if (!$incident->lot) {
+            return null;
+        }
+
+        $recipient = app(BillingAccessService::class)->resolveDefaultPayerForLot($incident->lot);
+
+        return $recipient?->loadMissing(['role', 'notificationPreference']);
+    }
+
+    public function chargeRecipients(Charge $charge): Collection
+    {
+        $charge->loadMissing(['immeuble', 'lot', 'template', 'user.role']);
+
+        if ($charge->user) {
+            return collect([$charge->user->loadMissing(['role', 'notificationPreference'])]);
+        }
+
+        if (!$charge->id_immeuble) {
+            return collect();
+        }
+
+        $access = app(BillingAccessService::class);
+
+        return $this->buildingResidentQuery([(int) $charge->id_immeuble])
+            ->get()
+            ->filter(fn (User $user) => $access->canUserAccessCharge($user, $charge))
+            ->unique('id')
+            ->values();
+    }
+
+    public function chargeLinkedUser(Charge $charge): ?User
+    {
+        $charge->loadMissing(['user.role', 'user.notificationPreference', 'lot.proprietaire', 'lot.locations.locataire.user']);
+
+        if ($charge->user) {
+            return $charge->user->loadMissing(['role', 'notificationPreference']);
+        }
+
+        if (!$charge->lot) {
+            return null;
+        }
+
+        $recipient = app(BillingAccessService::class)->resolveDefaultPayerForLot($charge->lot);
+
+        return $recipient?->loadMissing(['role', 'notificationPreference']);
     }
 
     public function notificationRecipients(User $actor, array $validated): Collection

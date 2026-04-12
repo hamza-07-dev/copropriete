@@ -8,12 +8,16 @@ class Paiement extends Model
 {
     protected $primaryKey = 'id_paiement';
 
+    protected $appends = [
+        'statut_metier',
+    ];
+
     protected $fillable = [
         // ── Legacy fields (kept for backward compatibility) ───────────────────
         'montant',
         'date_paiement',
         'statut',        // French UI status: payé | impayé | en_attente
-        'mode_paiement', // cash | virement | cheque | paypal
+        'mode_paiement', // cash | virement | cheque | paypal | prelevement_auto
         'id_charge',
         'id_utilisateur',
         'created_by_user_id',
@@ -61,5 +65,14 @@ class Paiement extends Model
     public function receiptDocument()
     {
         return $this->belongsTo(Document::class, 'receipt_document_id', 'id_document');
+    }
+
+    public function getStatutMetierAttribute(): string
+    {
+        return match ($this->payment_status) {
+            'succeeded' => 'valide',
+            'failed', 'rejected', 'refunded' => 'rejete',
+            default => 'en_attente',
+        };
     }
 }

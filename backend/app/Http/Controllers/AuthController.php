@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\EmailVerificationCodeNotification;
 use App\Services\EmailNotificationService;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -16,6 +18,7 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class AuthController extends Controller
 {
+    private const EMAIL_OTP_TTL_MINUTES = 15;
     private const GMAIL_ONLY_MESSAGE = 'Seules les adresses Gmail (@gmail.com) sont autorisées.';
     private const ADMIN_ASSIGNED_ROLE_MESSAGE = "Ce rôle est attribué par l'administrateur.";
     private const SELF_REGISTER_ROLE_MAP = [
@@ -51,9 +54,12 @@ class AuthController extends Controller
             'name'                        => $user->name,
             'email'                       => $user->email,
             'role'                        => $this->roleSlug($user->role?->nom_role),
+            'email_verified_at'           => $user->email_verified_at,
+            'email_verification_status'   => $user->email_verification_status ?? 'pending',
             'verification_status'         => $user->verification_status ?? 'guest',
             'verification_rejection_reason' => $user->verification_rejection_reason,
             'profile_photo_url'           => $photoUrl,
+            'auto_payment_enabled'        => (bool) $user->auto_payment_enabled,
         ];
     }
 
@@ -117,6 +123,29 @@ class AuthController extends Controller
         ];
     }
 
+    private function createAndSendEmailVerificationCode(User $user): void
+    {
+        $expiresAt = now()->addMinutes(self::EMAIL_OTP_TTL_MINUTES);
+        $code = (string) random_int(100000, 999999);
+
+        DB::transaction(function () use ($user, $code, $expiresAt): void {
+            $user->emailVerificationCodes()
+                ->whereNull('used_at')
+                ->update(['used_at' => now()]);
+
+            $user->emailVerificationCodes()->create([
+                'code' => $code,
+                'expires_at' => $expiresAt,
+            ]);
+        });
+
+        $user->notify(new EmailVerificationCodeNotification(
+            (string) config('app.name', 'CoproGest'),
+            $code,
+            $expiresAt
+        ));
+    }
+
     public function register(Request $request)
     {
         $this->normalizeEmailInput($request);
@@ -138,15 +167,121 @@ class AuthController extends Controller
             'email'               => $validated['email'],
             'password'            => Hash::make($validated['password']),
             'id_role'             => $role->id_role,
+            'email_verified_at'   => null,
+            'email_verification_status' => 'pending',
             'verification_status' => 'guest',
         ]);
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $this->createAndSendEmailVerificationCode($user);
 
         return response()->json([
-            'token' => $token,
-            'user'  => $this->userPayload($user),
+            'success' => true,
+            'message' => 'Un code de vérification a été envoyé à votre adresse email.',
+            'email' => $user->email,
+            'requires_email_verification' => true,
+            'expires_in_minutes' => self::EMAIL_OTP_TTL_MINUTES,
         ], 201);
+    }
+
+    public function verifyEmailCode(Request $request)
+    {
+        $this->normalizeEmailInput($request);
+
+        $validated = $request->validate([
+            'email' => 'required|email',
+            'code' => ['required', 'digits:6'],
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (!$user) {
+            return response()->json([
+                'message' => 'Code de vérification invalide.',
+            ], 422);
+        }
+
+        if ($user->hasVerifiedEmailAddress()) {
+            if ($user->email_verified_at === null || $user->email_verification_status !== 'verified') {
+                $user->markEmailAsVerified();
+            }
+
+            return response()->json([
+                'message' => 'Votre adresse email est déjà vérifiée.',
+                'already_verified' => true,
+            ], 200);
+        }
+
+        $latestCode = $user->emailVerificationCodes()
+            ->whereNull('used_at')
+            ->latest()
+            ->first();
+
+        if (
+            !$latestCode ||
+            $latestCode->code !== $validated['code'] ||
+            !$latestCode->isUsable()
+        ) {
+            return response()->json([
+                'message' => 'Code de vérification invalide ou expiré.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($user, $latestCode): void {
+            $latestCode->update(['used_at' => now()]);
+
+            $user->markEmailAsVerified();
+        });
+
+        $user = $user->fresh('role');
+
+        return response()->json([
+            'message' => 'Adresse email vérifiée avec succès. Vous pouvez maintenant vous connecter.',
+            'email_verified' => true,
+            'user' => $this->userPayload($user),
+        ], 200);
+    }
+
+    public function resendEmailCode(Request $request)
+    {
+        $this->normalizeEmailInput($request);
+
+        $validated = $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (!$user) {
+            return response()->json([
+                'message' => 'Si cette adresse existe, un nouveau code a été envoyé.',
+            ], 200);
+        }
+
+        if ($user->hasVerifiedEmailAddress()) {
+            return response()->json([
+                'message' => 'Cette adresse email est déjà vérifiée.',
+                'already_verified' => true,
+            ], 200);
+        }
+
+        $recentCode = $user->emailVerificationCodes()
+            ->whereNull('used_at')
+            ->where('created_at', '>=', now()->subMinute())
+            ->latest()
+            ->first();
+
+        if ($recentCode) {
+            return response()->json([
+                'message' => 'Veuillez patienter avant de demander un nouveau code.',
+            ], 429);
+        }
+
+        $this->createAndSendEmailVerificationCode($user);
+
+        return response()->json([
+            'message' => 'Un nouveau code de vérification a été envoyé.',
+            'expires_in_minutes' => self::EMAIL_OTP_TTL_MINUTES,
+        ], 200);
     }
 
     public function login(Request $request, EmailNotificationService $emailNotifications)
@@ -164,6 +299,19 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Email ou mot de passe incorrect',
             ], 401);
+        }
+
+        if (!$user->hasVerifiedEmailAddress()) {
+            return response()->json([
+                'message' => 'Veuillez vérifier votre adresse email avant de vous connecter.',
+                'email_verification_required' => true,
+                'can_resend_email_verification' => true,
+                'email' => $user->email,
+            ], 403);
+        }
+
+        if ($user->email_verified_at === null || $user->email_verification_status !== 'verified') {
+            $user->markEmailAsVerified();
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -201,6 +349,7 @@ class AuthController extends Controller
             ],
             'password'              => ['sometimes', 'nullable', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
             'password_confirmation' => 'sometimes|nullable|string',
+            'auto_payment_enabled'  => 'sometimes|boolean',
         ], $this->gmailEmailMessages());
 
         $passwordChanged = !empty($validated['password']);

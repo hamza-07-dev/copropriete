@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ScopesSyndicAccess;
 use App\Models\Document;
 use App\Models\Locataire;
+use App\Services\CommunicationRecipientService;
+use App\Services\EmailNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -32,7 +34,11 @@ class DocumentController extends Controller
         return response()->json(['success' => true, 'data' => $documents], 200);
     }
 
-    public function store(Request $request)
+    public function store(
+        Request $request,
+        CommunicationRecipientService $recipients,
+        EmailNotificationService $emailNotifications
+    )
     {
         $validated = $request->validate([
             'titre'       => 'required|string|max:255',
@@ -70,6 +76,11 @@ class DocumentController extends Controller
         }
 
         $document = Document::create($payload)->load(['immeuble', 'uploadedByUser']);
+
+        $emailNotifications->sendSharedDocument(
+            $document,
+            $recipients->documentRecipients($document)
+        );
 
         return response()->json([
             'success' => true,
@@ -249,16 +260,24 @@ class DocumentController extends Controller
 
     private function scopeResidentDocuments($query, $user, $immeubleIds)
     {
-        return $query
-            ->whereIn('id_immeuble', $immeubleIds->isEmpty() ? [0] : $immeubleIds->all())
-            ->where(function ($innerQuery) use ($user) {
-                $innerQuery
-                    ->where('type', '!=', 'paiement_recu')
-                    ->orWhere('uploaded_by', $user->id)
-                    ->orWhereHas('paymentReceipts', function ($paymentQuery) use ($user) {
-                        $paymentQuery->where('id_utilisateur', $user->id);
-                    });
+        return $query->where(function ($outerQuery) use ($user, $immeubleIds) {
+            // Regular documents scoped to the resident's building(s)
+            $outerQuery->where(function ($q) use ($immeubleIds) {
+                $q->whereIn('id_immeuble', $immeubleIds->isEmpty() ? [0] : $immeubleIds->all())
+                  ->where('type', '!=', 'paiement_recu');
             });
+
+            // Payment receipts owned by this resident — bypass the immeuble gate
+            $outerQuery->orWhere(function ($q) use ($user) {
+                $q->where('type', 'paiement_recu')
+                  ->where(function ($inner) use ($user) {
+                      $inner->where('uploaded_by', $user->id)
+                            ->orWhereHas('paymentReceipts', function ($paymentQuery) use ($user) {
+                                $paymentQuery->where('id_utilisateur', $user->id);
+                            });
+                  });
+            });
+        });
     }
 
     private function isFinanceDocumentType(string $type): bool

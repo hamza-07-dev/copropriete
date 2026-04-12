@@ -76,9 +76,11 @@ export default function PaymentModal({ open, mode, row, loading, errors, canDele
               <span>Mode</span>
               <select name="mode_paiement" value={form.mode_paiement} onChange={handleChange} disabled={readOnly || loading}>
                 <option value="virement">Virement</option>
-                <option value="espèces">Espèces</option>
-                <option value="chèque">Chèque</option>
+                <option value="cash">Espèces</option>
+                <option value="cheque">Chèque</option>
+                <option value="prelevement_auto">Prélèvement automatique</option>
               </select>
+              {errors.mode_paiement ? <small>{errors.mode_paiement}</small> : null}
             </label>
 
             <label className="payments-field">

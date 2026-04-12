@@ -5,15 +5,22 @@ namespace App\Services\Billing;
 use App\Models\Charge;
 use App\Models\Paiement;
 use App\Models\User;
+use App\Services\CommunicationRecipientService;
+use App\Services\EmailNotificationService;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
+    private const ACCOUNTANT_VALIDATED_METHODS = ['cash', 'virement', 'cheque', AutomaticPaymentService::METHOD];
+    private const RESULT_EMAIL_STATUSES = ['succeeded', 'failed', 'rejected'];
+
     public function __construct(
         private readonly BillingAccessService $billingAccessService,
         private readonly ChargeStatusService $chargeStatusService,
-        private readonly PaymentReceiptService $paymentReceiptService
+        private readonly PaymentReceiptService $paymentReceiptService,
+        private readonly EmailNotificationService $emailNotificationService,
+        private readonly CommunicationRecipientService $communicationRecipientService
     ) {
     }
 
@@ -30,6 +37,8 @@ class PaymentService
         $paiement = Paiement::create($data);
 
         $this->finalizeAfterSave($paiement);
+        $this->notifyPaymentResultIfChanged($paiement, null);
+        $this->emailChargeLinkedUser($paiement->fresh(['charge.user', 'charge.lot']), 'created');
 
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'createdBy', 'validatedBy']);
     }
@@ -58,10 +67,12 @@ class PaymentService
             ? User::findOrFail($payload['id_utilisateur'])
             : $paiement->utilisateur;
 
+        $previousStatus = $paiement->payment_status;
         $data = $this->normalizePayload($payload, $payer, $charge, $paiement, $actor);
         $paiement->update($data);
 
         $this->finalizeAfterSave($paiement->fresh());
+        $this->notifyPaymentResultIfChanged($paiement, $previousStatus);
 
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'createdBy', 'validatedBy']);
     }
@@ -70,9 +81,9 @@ class PaymentService
     {
         $this->assertCanValidateManualPayment($actor);
 
-        if (!in_array($paiement->mode_paiement, ['cash', 'virement', 'cheque'], true)) {
+        if (!in_array($paiement->mode_paiement, self::ACCOUNTANT_VALIDATED_METHODS, true)) {
             throw ValidationException::withMessages([
-                'mode_paiement' => 'Seuls les paiements manuels peuvent etre valides par le comptable.',
+                'mode_paiement' => 'Seuls les paiements manuels ou automatiques peuvent etre valides par le comptable.',
             ]);
         }
 
@@ -86,6 +97,8 @@ class PaymentService
             ]);
         }
 
+        $previousStatus = $paiement->payment_status;
+
         $paiement->forceFill([
             'payment_status' => 'succeeded',
             'statut' => 'payé',
@@ -95,6 +108,7 @@ class PaymentService
         ])->save();
 
         $this->finalizeAfterSave($paiement);
+        $this->notifyPaymentResultIfChanged($paiement, $previousStatus);
 
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'validatedBy']);
     }
@@ -103,9 +117,9 @@ class PaymentService
     {
         $this->assertCanValidateManualPayment($actor);
 
-        if (!in_array($paiement->mode_paiement, ['cash', 'virement', 'cheque'], true)) {
+        if (!in_array($paiement->mode_paiement, self::ACCOUNTANT_VALIDATED_METHODS, true)) {
             throw ValidationException::withMessages([
-                'mode_paiement' => 'Seuls les paiements manuels peuvent etre rejetes par le comptable.',
+                'mode_paiement' => 'Seuls les paiements manuels ou automatiques peuvent etre rejetes par le comptable.',
             ]);
         }
 
@@ -114,6 +128,12 @@ class PaymentService
                 'payment_status' => 'Un paiement valide ne peut pas etre rejete.',
             ]);
         }
+
+        if ($paiement->payment_status === 'rejected') {
+            return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'validatedBy']);
+        }
+
+        $previousStatus = $paiement->payment_status;
 
         $paiement->forceFill([
             'payment_status' => 'rejected',
@@ -124,6 +144,7 @@ class PaymentService
         ])->save();
 
         $this->finalizeAfterSave($paiement);
+        $this->notifyPaymentResultIfChanged($paiement, $previousStatus);
 
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'validatedBy']);
     }
@@ -148,6 +169,12 @@ class PaymentService
             return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
         }
 
+        if ($paiement->payment_status === 'failed') {
+            return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
+        }
+
+        $previousStatus = $paiement->payment_status;
+
         $paiement->forceFill([
             'payment_status' => 'succeeded',
             'statut' => 'payé',
@@ -157,6 +184,7 @@ class PaymentService
         ])->save();
 
         $this->finalizeAfterSave($paiement);
+        $this->notifyPaymentResultIfChanged($paiement, $previousStatus);
 
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
     }
@@ -167,12 +195,19 @@ class PaymentService
             return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
         }
 
+        if ($paiement->payment_status === 'failed') {
+            return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
+        }
+
+        $previousStatus = $paiement->payment_status;
+
         $paiement->forceFill([
             'payment_status' => 'failed',
             'statut' => 'impayé',
         ])->save();
 
         $this->finalizeAfterSave($paiement);
+        $this->notifyPaymentResultIfChanged($paiement, $previousStatus);
 
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
     }
@@ -266,6 +301,77 @@ class PaymentService
         if ($paiement->payment_status === 'succeeded') {
             $this->paymentReceiptService->ensureReceipt($paiement->fresh(['charge.immeuble', 'charge.lot', 'utilisateur', 'receiptDocument']));
         }
+    }
+
+    private function emailChargeLinkedUser(Paiement $paiement, string $event): void
+    {
+        $paiement->loadMissing(['charge.user', 'charge.lot']);
+
+        if (!$paiement->charge) {
+            return;
+        }
+
+        $this->emailNotificationService->sendPaymentEventToChargeUser(
+            $paiement,
+            $event,
+            $this->communicationRecipientService->chargeLinkedUser($paiement->charge)
+        );
+    }
+
+    private function notifyPaymentResultIfChanged(Paiement $paiement, ?string $previousStatus): void
+    {
+        $paiement = $paiement->fresh([
+            'utilisateur.role',
+            'utilisateur.notificationPreference',
+            'charge.user.role',
+            'charge.user.notificationPreference',
+            'charge.lot.proprietaire',
+            'charge.lot.locations.locataire.user',
+            'charge.immeuble',
+            'charge.lot',
+            'receiptDocument',
+        ]) ?? $paiement;
+
+        $status = $paiement->payment_status;
+
+        if (!in_array($status, self::RESULT_EMAIL_STATUSES, true)) {
+            return;
+        }
+
+        if ($previousStatus === $status) {
+            return;
+        }
+
+        $event = $status === 'succeeded' ? 'succeeded' : $status;
+        $recipient = $this->paymentResultRecipient($paiement);
+
+        $this->emailNotificationService->sendPaymentEventToChargeUser(
+            $paiement,
+            $event,
+            $recipient
+        );
+    }
+
+    private function paymentResultRecipient(Paiement $paiement): ?User
+    {
+        $paiement->loadMissing([
+            'utilisateur.role',
+            'utilisateur.notificationPreference',
+            'charge.user.role',
+            'charge.user.notificationPreference',
+            'charge.lot.proprietaire',
+            'charge.lot.locations.locataire.user',
+        ]);
+
+        if ($paiement->utilisateur) {
+            return $paiement->utilisateur->loadMissing(['role', 'notificationPreference']);
+        }
+
+        if (!$paiement->charge) {
+            return null;
+        }
+
+        return $this->communicationRecipientService->chargeLinkedUser($paiement->charge);
     }
 
     private function paymentStatusFromStatut(string $statut): string

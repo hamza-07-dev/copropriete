@@ -45,6 +45,8 @@ const PRIORITIES = [
 const STATUTS = [
   { value: 'signalé',  label: 'Signalé'  },
   { value: 'en_cours', label: 'En cours' },
+  { value: 'en_attente_validation_admin', label: 'Validation admin' },
+  { value: 'correction_demandee', label: 'Correction demandée' },
   { value: 'résolu',   label: 'Résolu'   },
 ];
 

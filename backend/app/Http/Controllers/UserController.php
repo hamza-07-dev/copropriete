@@ -10,9 +10,15 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::with('role')->paginate(20);
+        $query = User::with('role');
+
+        if ($request->filled('role')) {
+            $query->whereHas('role', fn ($q) => $q->where('nom_role', $request->get('role')));
+        }
+
+        $users = $query->paginate(200);
 
         return response()->json(['success' => true, 'data' => $users], 200);
     }
@@ -35,6 +41,8 @@ class UserController extends Controller
             'email'               => $validated['email'],
             'password'            => Hash::make($validated['password']),
             'id_role'             => $validated['id_role'],
+            'email_verified_at'   => now(),
+            'email_verification_status' => 'verified',
             'verification_status' => $autoVerified ? 'verified' : 'guest',
         ]);
 

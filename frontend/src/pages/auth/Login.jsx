@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { normalizeEmail } from '../../utils/emailValidation';
 import LoginForm from './components/LoginForm';
 import OnboardingShowcase from './components/OnboardingShowcase';
 import './register.css';
@@ -30,12 +31,16 @@ const INITIAL_FORM = {
 };
 
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user, login, resendEmailCode } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [touched, setTouched] = useState({});
   const [errors, setErrors] = useState({});
+  const [notice, setNotice] = useState(location.state?.message || '');
+  const [unverifiedEmail, setUnverifiedEmail] = useState('');
+  const [resending, setResending] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -74,6 +79,8 @@ export default function Login() {
 
     setLoading(true);
     setErrors({});
+    setNotice('');
+    setUnverifiedEmail('');
 
     try {
       await login(form.email, form.password);
@@ -86,11 +93,35 @@ export default function Login() {
           mapped[key] = Array.isArray(msgs) ? msgs[0] : msgs;
         });
         setErrors(mapped);
+      } else if (data?.email_verification_required) {
+        const email = data.email || normalizeEmail(form.email);
+        setUnverifiedEmail(email);
+        setErrors({
+          general: data.message || 'Veuillez vérifier votre adresse email avant de vous connecter.',
+        });
       } else {
         setErrors({ general: data?.message || 'Identifiants incorrects.' });
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const email = unverifiedEmail || normalizeEmail(form.email);
+    if (!email) return;
+
+    setResending(true);
+    setErrors({});
+    setNotice('');
+
+    try {
+      const data = await resendEmailCode(email);
+      setNotice(data.message || 'Un nouveau code de vérification a été envoyé.');
+    } catch (err) {
+      setErrors({ general: err.response?.data?.message || "Impossible d'envoyer un nouveau code pour le moment." });
+    } finally {
+      setResending(false);
     }
   };
 
@@ -108,11 +139,15 @@ export default function Login() {
         <LoginForm
           form={form}
           errors={{ ...clientErrors, ...errors }}
+          notice={notice}
           touched={touched}
           loading={loading}
+          unverifiedEmail={unverifiedEmail}
+          resendingVerification={resending}
           onChange={handleChange}
           onBlur={handleBlur}
           onSubmit={handleSubmit}
+          onResendVerification={handleResendVerification}
         />
       </div>
     </div>

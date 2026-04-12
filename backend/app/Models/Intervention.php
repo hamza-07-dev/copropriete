@@ -15,6 +15,8 @@ class Intervention extends Model
         'statut',
         'cout',
         'description',
+        'notes',
+        'status_suggestion',
         'id_utilisateur',
         'id_incident',
     ];

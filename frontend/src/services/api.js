@@ -7,6 +7,16 @@ const handle401 = () => {
   }
 };
 
+const handleEmailVerificationRequired = (response) => {
+  if (!response?.data?.requires_email_verification) return;
+  if (!localStorage.getItem('auth_token')) return;
+  if (window.location.pathname.startsWith('/verify-email')) return;
+
+  const email = response.data.email || '';
+  const query = email ? `?email=${encodeURIComponent(email)}` : '';
+  window.location.href = `/verify-email${query}`;
+};
+
 // Default API instance — JSON requests
 const api = axios.create({
   baseURL: 'http://localhost:8000/api',
@@ -28,6 +38,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) handle401();
+    if (error.response?.status === 403) handleEmailVerificationRequired(error.response);
     return Promise.reject(error);
   }
 );
@@ -54,6 +65,7 @@ uploadApi.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) handle401();
+    if (error.response?.status === 403) handleEmailVerificationRequired(error.response);
     return Promise.reject(error);
   }
 );

@@ -7,6 +7,7 @@ const EMPTY_FORM = {
   categorie: '',
   date_expense: new Date().toISOString().slice(0, 10),
   id_immeuble: '',
+  budget_id: '',
   incident_id: '',
   prestataire_id: '',
 };
@@ -18,6 +19,7 @@ export default function DepenseModal({
   depense = null,
   initialValues = DEFAULT_INITIAL_VALUES,
   immeubles = [],
+  budgets = [],
   prestataires = [],
   loading = false,
   error = '',
@@ -36,6 +38,7 @@ export default function DepenseModal({
       description: depense?.description ?? initialValues.description ?? '',
       montant: depense?.montant != null ? String(depense.montant) : (initialValues.montant || ''),
       id_immeuble: String(depense?.id_immeuble || initialValues.id_immeuble || ''),
+      budget_id: depense?.budget_id || initialValues.budget_id || '',
       incident_id: depense?.incident_id || initialValues.incident_id || '',
       prestataire_id: depense?.prestataire_id || initialValues.prestataire_id || '',
       date_expense: depense?.date_expense || initialValues.date_expense || EMPTY_FORM.date_expense,
@@ -51,6 +54,11 @@ export default function DepenseModal({
     const selected = immeubles.find((immeuble) => String(immeuble.id_immeuble) === String(form.id_immeuble));
     return selected?.nom || initialValues.immeuble_nom || 'Immeuble lie';
   }, [form.id_immeuble, immeubles, initialValues.immeuble_nom]);
+
+  const filteredBudgets = useMemo(() => {
+    if (!form.id_immeuble) return budgets;
+    return budgets.filter((budget) => String(budget.immeuble_id) === String(form.id_immeuble));
+  }, [budgets, form.id_immeuble]);
 
   if (!open) return null;
 
@@ -69,6 +77,7 @@ export default function DepenseModal({
       date_expense: form.date_expense,
       immeuble_id: Number(form.id_immeuble),
       id_immeuble: Number(form.id_immeuble),
+      budget_id: form.budget_id ? Number(form.budget_id) : null,
       incident_id: form.incident_id ? Number(form.incident_id) : null,
       prestataire_id: form.prestataire_id ? Number(form.prestataire_id) : null,
     };
@@ -118,6 +127,17 @@ export default function DepenseModal({
                 ))}
               </select>
             )}
+          </Field>
+
+          <Field label="Budget annuel">
+            <select style={s.input} value={form.budget_id} onChange={(event) => update('budget_id', event.target.value)}>
+              <option value="">Aucun budget</option>
+              {filteredBudgets.map((budget) => (
+                <option key={budget.id} value={budget.id}>
+                  {budget.year || 'Sans année'} - {budget.type || 'budget'} - {Number(budget.montant_total || 0).toLocaleString('fr-FR')} DH
+                </option>
+              ))}
+            </select>
           </Field>
 
           <Field label="Prestataire" full>

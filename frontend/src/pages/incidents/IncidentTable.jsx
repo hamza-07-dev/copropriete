@@ -41,6 +41,8 @@ const CAT_CFG = {
 const STAT_CFG = {
   'signalé':  { cls: 's-sig', dotCls: 'sd-a', label: 'Signalé'  },
   'en_cours': { cls: 's-enc', dotCls: 'sd-b', label: 'En cours' },
+  'en_attente_validation_admin': { cls: 's-enc', dotCls: 'sd-b', label: 'Validation admin' },
+  'correction_demandee': { cls: 's-sig', dotCls: 'sd-a', label: 'Correction demandée' },
   'résolu':   { cls: 's-res', dotCls: 'sd-g', label: 'Résolu'   },
 };
 
@@ -97,6 +99,7 @@ function SkeletonRow() {
           <span className="sk sk-sm" />
         </div>
       </td>
+      <td><span className="sk sk-sm" /></td>
       <td><span className="sk sk-bdg" /></td>
       <td><span className="sk sk-bdg" /></td>
       <td>
@@ -112,8 +115,8 @@ function SkeletonRow() {
 /* ── main component ── */
 export default function IncidentTable({
   incidents, loading, page, pageSize, deletingId,
-  canEdit, canDelete,
-  onView, onEdit, onDelete,
+  canEdit, canManage, canDelete,
+  onView, onEdit, onManage, onDelete,
 }) {
   if (loading) {
     return (
@@ -121,13 +124,13 @@ export default function IncidentTable({
         <colgroup>
           <col className="c0"/><col className="c1"/><col className="c2"/>
           <col className="c3"/><col className="c4"/><col className="c5"/>
-          <col className="c6"/><col className="c7"/>
+          <col className="c6"/><col className="c7"/><col className="c8"/>
         </colgroup>
         <thead>
           <tr>
             <th className="c0">#</th>
             <th>Référence</th><th>Incident</th><th>Catégorie</th>
-            <th>Déclaré par</th><th>Priorité</th><th>Statut</th><th>Actions</th>
+            <th>Déclaré par</th><th>Prestataire</th><th>Priorité</th><th>Statut</th><th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -157,7 +160,7 @@ export default function IncidentTable({
       <colgroup>
         <col className="c0"/><col className="c1"/><col className="c2"/>
         <col className="c3"/><col className="c4"/><col className="c5"/>
-        <col className="c6"/><col className="c7"/>
+        <col className="c6"/><col className="c7"/><col className="c8"/>
       </colgroup>
       <thead>
         <tr>
@@ -166,6 +169,7 @@ export default function IncidentTable({
           <th>Incident</th>
           <th>Catégorie</th>
           <th>Déclaré par</th>
+          <th>Prestataire</th>
           <th>Priorité</th>
           <th>Statut</th>
           <th>Actions</th>
@@ -200,6 +204,12 @@ export default function IncidentTable({
                   <span className="rep-name">{reporter}</span>
                 </div>
               </td>
+              <td>
+                {inc.prestataire
+                  ? <span style={{ fontSize: 12, fontWeight: 500, color: '#334155' }}>{inc.prestataire.name}</span>
+                  : <span style={{ fontSize: 11, color: '#94a3b8', background: '#f1f5f9', borderRadius: 4, padding: '2px 6px' }}>Non assigné</span>
+                }
+              </td>
               <td><PrioBadge priorite={inc.priorite} /></td>
               <td><StatBadge statut={inc.statut} /></td>
               <td>
@@ -216,6 +226,20 @@ export default function IncidentTable({
                       <circle cx="12" cy="12" r="3"/>
                     </svg>
                   </button>
+
+                  {/* Assignment workflow */}
+                  {canManage && (
+                    <button
+                      className="ab"
+                      type="button"
+                      title="Traiter / affecter"
+                      onClick={() => onManage(inc)}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/>
+                      </svg>
+                    </button>
+                  )}
 
                   {/* Edit */}
                   {canEdit && (

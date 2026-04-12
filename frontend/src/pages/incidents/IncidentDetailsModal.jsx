@@ -1,7 +1,11 @@
+import { useState } from 'react';
+
 /* ── helpers shared ── */
 const STAT_CFG = {
   'signalé':  { cls: 's-sig', dotCls: 'sd-a', label: 'Signalé'  },
   'en_cours': { cls: 's-enc', dotCls: 'sd-b', label: 'En cours' },
+  'en_attente_validation_admin': { cls: 's-enc', dotCls: 'sd-b', label: 'Validation admin' },
+  'correction_demandee': { cls: 's-sig', dotCls: 'sd-a', label: 'Correction demandée' },
   'résolu':   { cls: 's-res', dotCls: 'sd-g', label: 'Résolu'   },
 };
 
@@ -27,8 +31,12 @@ function formatRef(id) {
   return `INC-${String(id).padStart(4, '0')}`;
 }
 
-export default function IncidentDetailsModal({ open, incident, canEdit, onClose, onEdit }) {
+export default function IncidentDetailsModal({ open, incident, canEdit, prestataires = [], assigning, onClose, onEdit, onAssign }) {
+  const [selectedPrestataireId, setSelectedPrestataireId] = useState('');
+
   if (!open || !incident) return null;
+
+  const canAssign = canEdit && !incident.prestataire && incident.statut !== 'résolu' && prestataires.length > 0;
 
   const statCfg  = STAT_CFG[incident.statut] || STAT_CFG['signalé'];
   const prioCfg  = incident.priorite ? PRIO_CFG[incident.priorite] : null;
@@ -95,10 +103,35 @@ export default function IncidentDetailsModal({ open, incident, canEdit, onClose,
               <span className="inc-detail-value">{incident.utilisateur?.name || '—'}</span>
             </div>
 
-            {incident.prestataire && (
+            {incident.prestataire ? (
               <div className="inc-detail-row">
                 <span className="inc-detail-label">Prestataire</span>
                 <span className="inc-detail-value">{incident.prestataire.name}</span>
+              </div>
+            ) : canAssign && (
+              <div className="inc-detail-row">
+                <span className="inc-detail-label">Affecter à</span>
+                <div className="inc-detail-value" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <select
+                    value={selectedPrestataireId}
+                    onChange={(e) => setSelectedPrestataireId(e.target.value)}
+                    style={{ flex: 1, minWidth: 160, padding: '5px 8px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13 }}
+                  >
+                    <option value="">— Choisir un prestataire —</option>
+                    {prestataires.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                  <button
+                    className="inc-btn inc-btn-primary"
+                    type="button"
+                    disabled={!selectedPrestataireId || assigning}
+                    onClick={() => onAssign(incident.id_incident, parseInt(selectedPrestataireId, 10))}
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    {assigning ? 'Affectation…' : 'Affecter'}
+                  </button>
+                </div>
               </div>
             )}
 

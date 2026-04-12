@@ -4,11 +4,15 @@ import FormInput from './FormInput';
 export default function LoginForm({
   form,
   errors,
+  notice,
   touched,
   loading,
+  unverifiedEmail,
+  resendingVerification,
   onChange,
   onBlur,
   onSubmit,
+  onResendVerification,
 }) {
   return (
     <div className="register-shell__panel register-shell__panel--form">
@@ -23,8 +27,24 @@ export default function LoginForm({
       {errors.general && (
         <div className="register-alert" role="alert">
           {errors.general}
+          {unverifiedEmail ? (
+            <button
+              className="verify-email__resend verify-email__resend--inline"
+              type="button"
+              onClick={onResendVerification}
+              disabled={resendingVerification}
+            >
+              {resendingVerification ? 'Envoi...' : 'Renvoyer le code'}
+            </button>
+          ) : null}
         </div>
       )}
+
+      {notice && !errors.general ? (
+        <div className="register-alert register-alert--success" role="status">
+          {notice}
+        </div>
+      ) : null}
 
       <form className="register-form" onSubmit={onSubmit} noValidate>
         <FormInput

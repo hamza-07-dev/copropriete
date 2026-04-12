@@ -31,6 +31,11 @@ class Immeuble extends Model
         return $this->hasMany(Charge::class, 'id_immeuble');
     }
 
+    public function budgets()
+    {
+        return $this->hasMany(Budget::class, 'immeuble_id', 'id_immeuble');
+    }
+
     public function depenses()
     {
         return $this->hasMany(Depense::class, 'id_immeuble');

@@ -2,7 +2,7 @@ import api from './api';
 
 /**
  * POST /login
- * Returns { token, user }
+ * Returns { requires_email_verification, email }
  */
 export async function login(email, password) {
   const { data } = await api.post('/login', { email, password });
@@ -15,6 +15,16 @@ export async function login(email, password) {
  */
 export async function register(name, email, password, password_confirmation, role) {
   const { data } = await api.post('/register', { name, email, password, password_confirmation, role });
+  return data;
+}
+
+export async function verifyEmailCode(email, code) {
+  const { data } = await api.post('/auth/verify-email-code', { email, code });
+  return data;
+}
+
+export async function resendEmailCode(email) {
+  const { data } = await api.post('/auth/resend-email-code', { email });
   return data;
 }
 

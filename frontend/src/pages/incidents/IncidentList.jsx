@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
-import { createIncident, deleteIncident, getIncidents, updateIncident } from '../../services/incidentService';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { affecterIncident, createIncident, deleteIncident, getIncidents, updateIncident } from '../../services/incidentService';
+import { getPrestataires } from '../../services/userService';
 import { useAuth } from '../../context/AuthContext';
 import FilterBar from './FilterBar';
 import IncidentTable from './IncidentTable';
@@ -20,6 +21,8 @@ const CATS = ['Plomberie', 'Électricité', 'Sécurité', 'Nettoyage', 'Structur
 
 export default function IncidentList() {
   const { isAdmin, isComptable, isPrestataire, isAdminOrSyndic } = useAuth();
+  const canReview = isAdminOrSyndic || isComptable; // can validate/reject interventions
+  const navigate = useNavigate();
 
   /* ── state ── */
   const [incidents,  setIncidents]  = useState([]);
@@ -34,13 +37,16 @@ export default function IncidentList() {
   const [modalMode,  setModalMode]  = useState(null); // 'view' | 'create' | 'edit'
   const [selected,   setSelected]   = useState(null);
   const [formErrors, setFormErrors] = useState({});
-  const [deletingId, setDeletingId] = useState(null);
+  const [deletingId,   setDeletingId]   = useState(null);
+  const [prestataires, setPrestataires] = useState([]);
+  const [assigningId,  setAssigningId]  = useState(null);
 
   /* ── permissions ── */
-  const canAccess = !isComptable;
-  const canCreate = !isPrestataire && !isComptable;
-  const canEdit   = isAdminOrSyndic;
-  const canDelete = isAdmin;
+  const canAccess  = true; // all roles including comptable; API scopes server-side
+  const canCreate  = !isPrestataire && !isComptable;
+  const canEdit    = isAdminOrSyndic;
+  const canManage  = isAdminOrSyndic || isPrestataire || isComptable; // navigate to treatment page
+  const canDelete  = isAdmin;
 
   /* ── data loading ── */
   const loadIncidents = useCallback(async () => {
@@ -60,6 +66,13 @@ export default function IncidentList() {
     if (!canAccess) return;
     loadIncidents();
   }, [canAccess, loadIncidents]);
+
+  useEffect(() => {
+    if (!isAdminOrSyndic) return;
+    getPrestataires()
+      .then((res) => setPrestataires(res.data.data?.data ?? res.data.data ?? []))
+      .catch(() => {});
+  }, [isAdminOrSyndic]);
 
   /* ── filtered + paged (always called — condition is inside) ── */
   const filtered = useMemo(() => {
@@ -87,7 +100,7 @@ export default function IncidentList() {
     const mo = now.getMonth(), yr = now.getFullYear();
     return {
       open:     incidents.filter((i) => i.statut === 'signalé').length,
-      inProg:   incidents.filter((i) => i.statut === 'en_cours').length,
+      inProg:   incidents.filter((i) => ['en_cours', 'en_attente_validation_admin', 'correction_demandee'].includes(i.statut)).length,
       resolved: incidents.filter((i) => {
         if (i.statut !== 'résolu') return false;
         const d = new Date(i.updated_at || i.date_signalement);
@@ -118,14 +131,21 @@ export default function IncidentList() {
   ].map((p) => ({ ...p, count: incidents.filter((i) => i.priorite === p.key).length })), [incidents]);
 
   /* ── redirect (after ALL hooks) ── */
+  // canAccess is always true; keep the guard as a no-op safety net
   if (!canAccess) return <Navigate to="/dashboard" replace />;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
 
   /* ── modal handlers ── */
   const openCreate = () => { setSelected(null); setFormErrors({}); setModalMode('create'); };
-  const openView   = (inc) => { setSelected(inc);  setModalMode('view'); };
+  const openView   = (inc) => {
+    // Prestataire and comptable go straight to the treatment/validation page
+    if (isPrestataire || isComptable) { navigate(`/incidents/${inc.id_incident}`); return; }
+    setSelected(inc);
+    setModalMode('view');
+  };
   const openEdit   = (inc) => { setSelected(inc);  setFormErrors({}); setModalMode('edit'); };
+  const openTreatment = (inc) => navigate(`/incidents/${inc.id_incident}`);
   const closeModal = () => setModalMode(null);
 
   const handleSubmit = async (form) => {
@@ -143,6 +163,21 @@ export default function IncidentList() {
       setFormErrors(mapErrors(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAssign = async (incidentId, prestataireId) => {
+    setAssigningId(incidentId);
+    try {
+      await affecterIncident(incidentId, { prestataire_id: prestataireId });
+      await loadIncidents();
+      // Refresh the selected incident so the modal shows the updated prestataire
+      setSelected((prev) => prev ? { ...prev, _refresh: Date.now() } : prev);
+      closeModal();
+    } catch (err) {
+      setError(err.response?.data?.message || "Erreur lors de l'affectation.");
+    } finally {
+      setAssigningId(null);
     }
   };
 
@@ -296,9 +331,11 @@ export default function IncidentList() {
             pageSize={PAGE_SIZE}
             deletingId={deletingId}
             canEdit={canEdit}
+            canManage={canManage}
             canDelete={canDelete}
             onView={openView}
             onEdit={openEdit}
+            onManage={openTreatment}
             onDelete={handleDelete}
           />
 
@@ -347,8 +384,11 @@ export default function IncidentList() {
         open={modalMode === 'view'}
         incident={selected}
         canEdit={canEdit}
+        prestataires={prestataires}
+        assigning={assigningId === selected?.id_incident}
         onClose={closeModal}
         onEdit={() => setModalMode('edit')}
+        onAssign={handleAssign}
       />
 
       <IncidentModal

@@ -111,6 +111,8 @@ class PaiementController extends Controller
             return response()->json(['success' => false, 'message' => 'Accès refusé'], 403);
         }
 
+        $this->normalizePaymentPayload($request);
+
         $validated = $request->validate([
             'montant' => 'required|numeric|min:0.01',
             'date_paiement' => 'nullable|date',
@@ -119,7 +121,7 @@ class PaiementController extends Controller
             'id_utilisateur' => 'nullable|exists:users,id',
             'reference' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:2000',
-        ]);
+        ], $this->validationMessages());
 
         if ($user->hasAnyRole(['admin', 'comptable']) && empty($validated['id_utilisateur'])) {
             return response()->json([
@@ -147,11 +149,13 @@ class PaiementController extends Controller
 
         $paiement = Paiement::query()->findOrFail($id);
 
+        $this->normalizePaymentPayload($request);
+
         $validated = $request->validate([
             'montant' => 'sometimes|numeric|min:0.01',
             'date_paiement' => 'sometimes|date',
             'statut' => 'nullable|string|in:payé,impayé,en_attente',
-            'mode_paiement' => 'sometimes|string|in:cash,virement,cheque,paypal',
+            'mode_paiement' => 'sometimes|string|in:cash,virement,cheque,paypal,prelevement_auto',
             'id_charge' => 'sometimes|exists:charges,id_charge',
             'id_utilisateur' => 'sometimes|exists:users,id',
             'payment_status' => 'sometimes|in:pending_manual_validation,pending_online,succeeded,failed,rejected,refunded',
@@ -159,7 +163,7 @@ class PaiementController extends Controller
             'notes' => 'nullable|string|max:2000',
             'paypal_order_id' => 'nullable|string|max:255',
             'paypal_capture_id' => 'nullable|string|max:255',
-        ]);
+        ], $this->validationMessages());
 
         $updated = $this->paymentService->update($paiement, $validated, $user);
 
@@ -277,5 +281,44 @@ class PaiementController extends Controller
         );
 
         return response()->json(['received' => true], 200);
+    }
+
+    private function normalizePaymentPayload(Request $request): void
+    {
+        $payload = $request->all();
+
+        if (isset($payload['mode_paiement'])) {
+            $payload['mode_paiement'] = match ($payload['mode_paiement']) {
+                'espèces', 'especes', 'cash' => 'cash',
+                'chèque', 'cheque' => 'cheque',
+                'prélèvement automatique', 'prelevement automatique', 'prelevement_auto', 'auto' => 'prelevement_auto',
+                default => $payload['mode_paiement'],
+            };
+        }
+
+        foreach (['reference', 'notes', 'date_paiement'] as $field) {
+            if (array_key_exists($field, $payload) && $payload[$field] === '') {
+                $payload[$field] = null;
+            }
+        }
+
+        $request->replace($payload);
+    }
+
+    private function validationMessages(): array
+    {
+        return [
+            'montant.required' => 'Le montant est obligatoire.',
+            'montant.numeric' => 'Le montant doit être un nombre valide.',
+            'montant.min' => 'Le montant doit être supérieur à 0.',
+            'date_paiement.date' => 'La date de déclaration est invalide.',
+            'mode_paiement.required' => 'Le mode de paiement est obligatoire.',
+            'mode_paiement.in' => 'Le mode de paiement doit être espèces, virement ou chèque.',
+            'id_charge.required' => 'La charge est obligatoire.',
+            'id_charge.exists' => 'La charge sélectionnée est introuvable.',
+            'id_utilisateur.exists' => 'Le payeur sélectionné est introuvable.',
+            'reference.max' => 'La référence ne doit pas dépasser 100 caractères.',
+            'notes.max' => 'La note ne doit pas dépasser 2000 caractères.',
+        ];
     }
 }

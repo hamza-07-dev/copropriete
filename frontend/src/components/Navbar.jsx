@@ -15,6 +15,7 @@ const PAGE_TITLES = {
   '/immeubles':              'Immeubles',
   '/lots':                   'Lots',
   '/charges':                'Charges',
+  '/budgets':                'Budgets',
   '/depenses':               'Dépenses',
   '/documents':              'Documents',
   '/locataires':             'Locataires',

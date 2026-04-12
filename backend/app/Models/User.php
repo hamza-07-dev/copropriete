@@ -18,6 +18,8 @@ class User extends Authenticatable
         'email',
         'password',
         'id_role',
+        'email_verified_at',
+        'email_verification_status',
         'verification_status',
         'verification_submitted_at',
         'verification_reviewed_at',
@@ -26,6 +28,7 @@ class User extends Authenticatable
         'profile_photo_path',
         'cin_recto_path',
         'cin_verso_path',
+        'auto_payment_enabled',
     ];
 
     protected $hidden = [
@@ -40,6 +43,7 @@ class User extends Authenticatable
             'password'                   => 'hashed',
             'verification_submitted_at'  => 'datetime',
             'verification_reviewed_at'   => 'datetime',
+            'auto_payment_enabled'       => 'boolean',
         ];
     }
 
@@ -93,6 +97,24 @@ class User extends Authenticatable
             return true;
         }
         return $this->verification_status === 'verified';
+    }
+
+    public function hasVerifiedEmailAddress(): bool
+    {
+        return $this->email_verified_at !== null || $this->email_verification_status === 'verified';
+    }
+
+    public function markEmailAsVerified(): void
+    {
+        $this->forceFill([
+            'email_verified_at' => $this->email_verified_at ?? now(),
+            'email_verification_status' => 'verified',
+        ])->save();
+    }
+
+    public function emailVerificationCodes()
+    {
+        return $this->hasMany(EmailVerificationCode::class);
     }
 
     public function role()

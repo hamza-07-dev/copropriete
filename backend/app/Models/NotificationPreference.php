@@ -6,6 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 
 class NotificationPreference extends Model
 {
+    protected $appends = [
+        'emails_messages',
+        'emails_incidents_urgents',
+        'emails_financiers',
+        'emails_documents',
+        'emails_annonces',
+        'emails_systeme',
+        'emails_securite',
+    ];
+
     protected $fillable = [
         'id_utilisateur',
         'urgent_incidents',
@@ -58,5 +68,40 @@ class NotificationPreference extends Model
     public function utilisateur()
     {
         return $this->belongsTo(User::class, 'id_utilisateur');
+    }
+
+    public function getEmailsMessagesAttribute(): bool
+    {
+        return (bool) $this->new_messages_email;
+    }
+
+    public function getEmailsIncidentsUrgentsAttribute(): bool
+    {
+        return (bool) $this->urgent_incidents_email;
+    }
+
+    public function getEmailsFinanciersAttribute(): bool
+    {
+        return (bool) $this->late_payments_email;
+    }
+
+    public function getEmailsDocumentsAttribute(): bool
+    {
+        return (bool) $this->shared_documents_email;
+    }
+
+    public function getEmailsAnnoncesAttribute(): bool
+    {
+        return (bool) $this->annonces_email;
+    }
+
+    public function getEmailsSystemeAttribute(): bool
+    {
+        return (bool) $this->system_updates_email;
+    }
+
+    public function getEmailsSecuriteAttribute(): bool
+    {
+        return (bool) $this->security_email;
     }
 }
