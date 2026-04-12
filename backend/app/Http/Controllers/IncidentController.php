@@ -68,6 +68,8 @@ class IncidentController extends Controller
             'prestataire',
             'lot.immeuble',
             'interventions.utilisateur',
+            'depenses.immeuble',
+            'depenses.prestataire',
         ]);
 
         if ($user->hasRole('syndic')) {
@@ -158,7 +160,7 @@ class IncidentController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Incident modifié avec succès',
-            'data'    => $incident->fresh()->load(['utilisateur', 'prestataire', 'lot']),
+            'data'    => $incident->fresh()->load(['utilisateur', 'prestataire', 'lot.immeuble', 'depenses']),
         ], 200);
     }
 
@@ -216,7 +218,7 @@ class IncidentController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Incident affecté au prestataire et mis en cours',
-            'data'    => $incident->load(['utilisateur', 'prestataire', 'lot']),
+            'data'    => $incident->load(['utilisateur', 'prestataire', 'lot.immeuble', 'depenses']),
         ], 200);
     }
 
@@ -265,7 +267,7 @@ class IncidentController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Incident marqué comme résolu',
-            'data'    => $incident->load(['utilisateur', 'prestataire', 'lot', 'interventions']),
+            'data'    => $incident->load(['utilisateur', 'prestataire', 'lot.immeuble', 'interventions', 'depenses']),
         ], 200);
     }
 
@@ -321,6 +323,7 @@ class IncidentController extends Controller
                     'utilisateur',
                     'prestataire',
                     'lot',
+                    'depenses',
                     'interventions.utilisateur',
                 ]),
             ],

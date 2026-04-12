@@ -1,6 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { getDepenses, deleteDepense } from '../../services/depenseService';
+import { createDepense, deleteDepense, getDepenses, updateDepense } from '../../services/depenseService';
+import { getImmeubles } from '../../services/immeubleService';
+import { getAllUsers } from '../../services/userService';
+import DepenseModal from './DepenseModal';
 
 function Sk({ w = '100%', h = 16, r = 4 }) {
   return <div style={{ width: w, height: h, borderRadius: r, background: '#e5e7eb', animation: 'pulse 1.5s ease-in-out infinite' }} />;
@@ -23,8 +26,14 @@ export default function DepenseList() {
   const [page,     setPage]     = useState(1);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
+  const [success,  setSuccess]  = useState('');
   const [search,   setSearch]   = useState('');
   const [deleting, setDeleting] = useState(null);
+  const [modal, setModal] = useState({ open: false, depense: null });
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [immeubles, setImmeubles] = useState([]);
+  const [prestataires, setPrestataires] = useState([]);
 
   const canWrite = isAdmin || isComptable;
 
@@ -43,6 +52,84 @@ export default function DepenseList() {
   }, [page]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!canWrite) return;
+
+    let active = true;
+
+    async function loadFormData() {
+      try {
+        const [immeubleRes, users] = await Promise.all([
+          getImmeubles(1, 200),
+          isAdmin ? getAllUsers() : Promise.resolve([]),
+        ]);
+
+        if (!active) return;
+
+        setImmeubles(immeubleRes.data.data?.data || []);
+        setPrestataires(users.filter((candidate) => {
+          const role = candidate.role?.nom_role || candidate.role;
+          return role === 'prestataire';
+        }));
+      } catch {
+        if (active) setError('Impossible de charger les donnees du formulaire.');
+      }
+    }
+
+    loadFormData();
+
+    return () => {
+      active = false;
+    };
+  }, [canWrite, isAdmin]);
+
+  const openCreate = () => {
+    setFormError('');
+    setModal({ open: true, depense: null });
+  };
+
+  const openEdit = (depense) => {
+    setFormError('');
+    setModal({ open: true, depense });
+  };
+
+  const closeModal = () => {
+    if (submitting) return;
+    setModal({ open: false, depense: null });
+    setFormError('');
+  };
+
+  const handleSubmit = async (payload) => {
+    console.log('Submitting depense from list...', payload);
+    setSubmitting(true);
+    setFormError('');
+    setSuccess('');
+
+    try {
+      let response;
+
+      if (modal.depense) {
+        response = await updateDepense(modal.depense.id_depense, payload);
+        console.log('SUCCESS depense update', response.data);
+        setSuccess('Depense modifiee avec succes.');
+      } else {
+        response = await createDepense(payload);
+        console.log('SUCCESS depense create', response.data);
+        setSuccess('Depense creee avec succes.');
+      }
+
+      setModal({ open: false, depense: null });
+      await load();
+    } catch (err) {
+      console.error('ERROR depense submit', err.response?.data || err);
+      const errors = err.response?.data?.errors;
+      const firstError = errors ? Object.values(errors).flat()[0] : null;
+      setFormError(firstError || err.response?.data?.message || 'Impossible d enregistrer la depense.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Supprimer cette dépense ?')) return;
@@ -69,10 +156,11 @@ export default function DepenseList() {
             {' '}— {meta?.total ?? '…'} au total
           </p>
         </div>
-        {canWrite && <button style={s.btnPrimary}>+ Nouvelle dépense</button>}
+        {canWrite && <button style={s.btnPrimary} type="button" onClick={openCreate}>+ Nouvelle dépense</button>}
       </div>
 
       {error && <div style={s.errorBanner}>{error}</div>}
+      {success && <div style={s.successBanner}>{success}</div>}
 
       {isSyndic && (
         <div style={s.infoBanner}>
@@ -100,7 +188,10 @@ export default function DepenseList() {
             <tr style={s.thead}>
               <th style={s.th}>Libellé</th>
               <th style={s.th}>Montant</th>
+              <th style={s.th}>Catégorie</th>
               <th style={s.th}>Immeuble</th>
+              <th style={s.th}>Prestataire</th>
+              <th style={s.th}>Incident lié</th>
               <th style={s.th}>Date</th>
               <th style={s.th}>Description</th>
               {canWrite && <th style={s.th}>Actions</th>}
@@ -110,14 +201,14 @@ export default function DepenseList() {
             {loading ? (
               [...Array(7)].map((_, i) => (
                 <tr key={i}>
-                  {[...Array(canWrite ? 6 : 5)].map((_, j) => (
+                  {[...Array(canWrite ? 9 : 8)].map((_, j) => (
                     <td key={j} style={s.td}><Sk w={j === 1 ? 80 : '70%'} /></td>
                   ))}
                 </tr>
               ))
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={canWrite ? 6 : 5} style={{ ...s.td, textAlign: 'center', color: '#9ca3af', padding: 36 }}>
+                <td colSpan={canWrite ? 9 : 8} style={{ ...s.td, textAlign: 'center', color: '#9ca3af', padding: 36 }}>
                   Aucune dépense trouvée.
                 </td>
               </tr>
@@ -127,7 +218,10 @@ export default function DepenseList() {
                 <td style={{ ...s.td, fontWeight: 700, color: '#7c3aed', fontVariantNumeric: 'tabular-nums' }}>
                   {formatNum(d.montant)} DH
                 </td>
+                <td style={{ ...s.td, fontSize: 13, color: '#374151' }}>{d.categorie ?? '—'}</td>
                 <td style={{ ...s.td, fontSize: 13, color: '#374151' }}>{d.immeuble?.nom ?? '—'}</td>
+                <td style={{ ...s.td, fontSize: 13, color: '#374151' }}>{d.prestataire?.name ?? d.incident?.prestataire?.name ?? '—'}</td>
+                <td style={{ ...s.td, fontSize: 13, color: '#374151' }}>{d.incident_id ? `Incident #${d.incident_id}` : '—'}</td>
                 <td style={{ ...s.td, fontSize: 13, color: '#9ca3af' }}>{formatDate(d.date_expense)}</td>
                 <td style={{ ...s.td, fontSize: 13, color: '#6b7280', maxWidth: 220 }}>
                   <span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -137,7 +231,7 @@ export default function DepenseList() {
                 {canWrite && (
                   <td style={s.td}>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <button style={s.btnSm}>Modifier</button>
+                      <button style={s.btnSm} type="button" onClick={() => openEdit(d)}>Modifier</button>
                       <button
                         style={s.btnDanger}
                         disabled={deleting === d.id_depense}
@@ -161,6 +255,17 @@ export default function DepenseList() {
           </div>
         )}
       </div>
+
+      <DepenseModal
+        open={modal.open}
+        depense={modal.depense}
+        immeubles={immeubles}
+        prestataires={prestataires}
+        loading={submitting}
+        error={formError}
+        onClose={closeModal}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 }
@@ -172,6 +277,7 @@ const s = {
   sub:         { margin: 0, fontSize: 13, color: '#6b7280' },
   btnPrimary:  { background: 'linear-gradient(135deg, #1e3a5f, #2d6a9f)', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
   errorBanner: { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 14 },
+  successBanner: { background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: 14 },
   infoBanner:  { background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', borderRadius: 10, padding: '10px 16px', marginBottom: 20, fontSize: 13 },
   card:        { background: '#fff', borderRadius: 12, border: '1px solid #f3f4f6', boxShadow: '0 1px 4px rgba(0,0,0,0.07)', overflow: 'hidden' },
   filters:     { display: 'flex', gap: 10, padding: '16px 20px', borderBottom: '1px solid #f3f4f6', flexWrap: 'wrap', alignItems: 'center' },

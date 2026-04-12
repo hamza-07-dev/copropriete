@@ -8,7 +8,9 @@ import {
   resoudreIncident,
   updateIncident,
 } from '../../services/incidentService';
+import { createDepense } from '../../services/depenseService';
 import { getUsers } from '../../services/userService';
+import DepenseModal from '../depenses/DepenseModal';
 import IncidentHeaderCard from './IncidentHeaderCard';
 import IncidentSummaryAside from './IncidentSummaryAside';
 import IncidentTimeline from './IncidentTimeline';
@@ -46,6 +48,9 @@ export default function IncidentTreatmentPage() {
   const [prestataires, setPrestataires] = useState([]);
   const [prestatairesLoading, setPrestatairesLoading] = useState(false);
   const [prestatairesUnavailable, setPrestatairesUnavailable] = useState(false);
+  const [depenseModalOpen, setDepenseModalOpen] = useState(false);
+  const [depenseSubmitting, setDepenseSubmitting] = useState(false);
+  const [depenseError, setDepenseError] = useState('');
 
   const loadIncident = useCallback(async () => {
     setLoading(true);
@@ -134,6 +139,10 @@ export default function IncidentTreatmentPage() {
         incident.statut !== STATUS_KEYS.resolved &&
         (isAdminOrSyndic || (user?.role === 'prestataire' && incidentAssignedToUser)),
       readOnly: readOnlyResident,
+      canCreateLinkedDepense:
+        !!incident &&
+        incident.statut === STATUS_KEYS.resolved &&
+        isAdminOrSyndic,
     };
   }, [incident, isAdminOrSyndic, user]);
 
@@ -200,6 +209,43 @@ export default function IncidentTreatmentPage() {
       });
     } finally {
       setAssignmentSubmitting(false);
+    }
+  };
+
+  const linkedDepenseInitialValues = useMemo(() => {
+    if (!incident) return {};
+
+    return {
+      libelle: `Depense - ${incident.titre || formatIncidentReference(incident.id_incident)}`,
+      description: incident.note_resolution || incident.description || '',
+      categorie: incident.categorie || 'reparation',
+      date_expense: new Date().toISOString().slice(0, 10),
+      id_immeuble: incident.lot?.immeuble?.id_immeuble || '',
+      immeuble_nom: incident.lot?.immeuble?.nom || '',
+      incident_id: incident.id_incident,
+      prestataire_id: incident.prestataire_id || '',
+      prestataire_nom: incident.prestataire?.name || '',
+    };
+  }, [incident]);
+
+  const handleCreateLinkedDepense = async (payload) => {
+    console.log('Submitting linked depense from incident...', payload);
+    setDepenseSubmitting(true);
+    setDepenseError('');
+
+    try {
+      const response = await createDepense(payload);
+      console.log('SUCCESS linked depense create', response.data);
+      setDepenseModalOpen(false);
+      await loadIncident();
+      setAlert({ type: 'success', message: 'La depense liee a ete creee.' });
+    } catch (err) {
+      console.error('ERROR linked depense submit', err.response?.data || err);
+      const errors = err.response?.data?.errors;
+      const firstError = errors ? Object.values(errors).flat()[0] : null;
+      setDepenseError(firstError || err.response?.data?.message || 'Impossible de creer la depense liee.');
+    } finally {
+      setDepenseSubmitting(false);
     }
   };
 
@@ -291,6 +337,35 @@ export default function IncidentTreatmentPage() {
             onSubmit={handleAssign}
           />
 
+          {incident.statut === STATUS_KEYS.resolved ? (
+            <section className="itp-card">
+              <div className="itp-card-header">
+                <span className="itp-card-title">Depense liee</span>
+              </div>
+              <div className="itp-card-body">
+                {incident.depenses?.length ? (
+                  <div className="itp-action-stack">
+                    {incident.depenses.map((depense) => (
+                      <div className="itp-muted-note" key={depense.id_depense}>
+                        {depense.libelle} - {Number(depense.montant || 0).toLocaleString('fr-FR')} DH
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="itp-muted-note">Aucune depense n est encore liee a cet incident.</div>
+                )}
+
+                {permissions.canCreateLinkedDepense ? (
+                  <div className="itp-inline-actions" style={{ marginTop: 14 }}>
+                    <button className="itp-primary-button" type="button" onClick={() => setDepenseModalOpen(true)}>
+                      Creer une depense liee
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
           <IncidentTimeline entries={timelineEntries} />
         </div>
 
@@ -302,6 +377,21 @@ export default function IncidentTreatmentPage() {
           onResolve={handleStatusChange}
         />
       </div>
+
+      <DepenseModal
+        open={depenseModalOpen}
+        initialValues={linkedDepenseInitialValues}
+        immeubles={incident?.lot?.immeuble ? [incident.lot.immeuble] : []}
+        prestataires={incident?.prestataire ? [incident.prestataire] : prestataires}
+        loading={depenseSubmitting}
+        error={depenseError}
+        onClose={() => {
+          if (depenseSubmitting) return;
+          setDepenseModalOpen(false);
+          setDepenseError('');
+        }}
+        onSubmit={handleCreateLinkedDepense}
+      />
     </div>
   );
 }

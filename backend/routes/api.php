@@ -58,6 +58,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin,syndic,comptable')->group(function () {
         Route::get('depenses', [DepenseController::class, 'index']);
         Route::get('depenses/{depense}', [DepenseController::class, 'show']);
+        Route::post('depenses', [DepenseController::class, 'store']);
     });
 
     // All authenticated users can read annonces
@@ -163,7 +164,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('charges/{charge}', [ChargeController::class, 'update']);
         Route::patch('charges/{charge}', [ChargeController::class, 'update']);
         Route::delete('charges/{charge}', [ChargeController::class, 'destroy']);
-        Route::post('depenses', [DepenseController::class, 'store']);
         Route::put('depenses/{depense}', [DepenseController::class, 'update']);
         Route::patch('depenses/{depense}', [DepenseController::class, 'update']);
         Route::delete('depenses/{depense}', [DepenseController::class, 'destroy']);

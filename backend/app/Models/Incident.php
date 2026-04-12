@@ -45,4 +45,9 @@ class Incident extends Model
     {
         return $this->hasMany(Intervention::class, 'id_incident', 'id_incident');
     }
+
+    public function depenses()
+    {
+        return $this->hasMany(Depense::class, 'incident_id', 'id_incident');
+    }
 }
