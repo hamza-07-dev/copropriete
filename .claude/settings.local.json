@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(php -l app/Http/Controllers/DepenseController.php)",
-      "Bash(php -l app/Mail/DepensePaymentMail.php)",
-      "Bash(php -l app/Models/Depense.php)"
-    ]
-  }
-}
