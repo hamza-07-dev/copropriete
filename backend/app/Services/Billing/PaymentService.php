@@ -31,7 +31,15 @@ class PaymentService
 
         $this->finalizeAfterSave($paiement);
 
-        return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
+        return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'createdBy', 'validatedBy']);
+    }
+
+    public function createManualDeclaration(array $payload, User $actor): Paiement
+    {
+        $payload['payment_status'] = 'pending_manual_validation';
+        $payload['statut'] = 'en_attente';
+
+        return $this->create($payload, $actor);
     }
 
     public function update(Paiement $paiement, array $payload, User $actor): Paiement
@@ -55,16 +63,78 @@ class PaymentService
 
         $this->finalizeAfterSave($paiement->fresh());
 
-        return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
+        return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'createdBy', 'validatedBy']);
     }
 
-    public function markStripeSuccess(Paiement $paiement, ?string $paymentIntentId = null): Paiement
+    public function confirmManual(Paiement $paiement, User $actor): Paiement
     {
+        $this->assertCanValidateManualPayment($actor);
+
+        if (!in_array($paiement->mode_paiement, ['cash', 'virement', 'cheque'], true)) {
+            throw ValidationException::withMessages([
+                'mode_paiement' => 'Seuls les paiements manuels peuvent etre valides par le comptable.',
+            ]);
+        }
+
+        if ($paiement->payment_status === 'succeeded') {
+            return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'validatedBy']);
+        }
+
+        if ($paiement->payment_status !== 'pending_manual_validation') {
+            throw ValidationException::withMessages([
+                'payment_status' => 'Ce paiement ne peut pas etre valide dans son etat actuel.',
+            ]);
+        }
+
         $paiement->forceFill([
             'payment_status' => 'succeeded',
             'statut' => 'payé',
+            'validated_by_user_id' => $actor->id,
+            'validated_at' => now(),
             'paid_at' => now(),
-            'stripe_payment_intent_id' => $paymentIntentId ?: $paiement->stripe_payment_intent_id,
+        ])->save();
+
+        $this->finalizeAfterSave($paiement);
+
+        return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'validatedBy']);
+    }
+
+    public function rejectManual(Paiement $paiement, User $actor, ?string $note = null): Paiement
+    {
+        $this->assertCanValidateManualPayment($actor);
+
+        if (!in_array($paiement->mode_paiement, ['cash', 'virement', 'cheque'], true)) {
+            throw ValidationException::withMessages([
+                'mode_paiement' => 'Seuls les paiements manuels peuvent etre rejetes par le comptable.',
+            ]);
+        }
+
+        if ($paiement->payment_status === 'succeeded') {
+            throw ValidationException::withMessages([
+                'payment_status' => 'Un paiement valide ne peut pas etre rejete.',
+            ]);
+        }
+
+        $paiement->forceFill([
+            'payment_status' => 'rejected',
+            'statut' => 'impayé',
+            'validated_by_user_id' => $actor->id,
+            'validated_at' => now(),
+            'notes' => $note ?: $paiement->notes,
+        ])->save();
+
+        $this->finalizeAfterSave($paiement);
+
+        return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument', 'validatedBy']);
+    }
+
+    public function markPayPalPending(Paiement $paiement, ?string $orderId = null): Paiement
+    {
+        $paiement->forceFill([
+            'payment_status' => 'pending_online',
+            'statut' => 'en_attente',
+            'mode_paiement' => 'paypal',
+            'paypal_order_id' => $orderId ?: $paiement->paypal_order_id,
         ])->save();
 
         $this->finalizeAfterSave($paiement);
@@ -72,8 +142,31 @@ class PaymentService
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
     }
 
-    public function markStripeFailed(Paiement $paiement): Paiement
+    public function markPayPalSuccess(Paiement $paiement, ?string $captureId = null): Paiement
     {
+        if ($paiement->payment_status === 'succeeded') {
+            return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
+        }
+
+        $paiement->forceFill([
+            'payment_status' => 'succeeded',
+            'statut' => 'payé',
+            'paid_at' => now(),
+            'mode_paiement' => 'paypal',
+            'paypal_capture_id' => $captureId ?: $paiement->paypal_capture_id,
+        ])->save();
+
+        $this->finalizeAfterSave($paiement);
+
+        return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
+    }
+
+    public function markPayPalFailed(Paiement $paiement): Paiement
+    {
+        if ($paiement->payment_status === 'succeeded') {
+            return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
+        }
+
         $paiement->forceFill([
             'payment_status' => 'failed',
             'statut' => 'impayé',
@@ -84,12 +177,12 @@ class PaymentService
         return $paiement->fresh(['utilisateur', 'charge.immeuble', 'charge.lot', 'receiptDocument']);
     }
 
-    private function assertCanCreatePayment(User $actor, User $payer, Charge $charge): void
+    public function assertCanCreatePayment(User $actor, User $payer, Charge $charge): void
     {
         if ($actor->hasAnyRole(['admin', 'comptable'])) {
             if (!$this->billingAccessService->canUserAccessCharge($payer, $charge)) {
                 throw ValidationException::withMessages([
-                    'id_utilisateur' => 'Ce payeur ne correspond pas à cette charge.',
+                    'id_utilisateur' => 'Ce payeur ne correspond pas a cette charge.',
                 ]);
             }
 
@@ -128,7 +221,7 @@ class PaymentService
             $statut = $this->statutFromPaymentStatus($paymentStatus);
         }
 
-        $paymentStatus = $paymentStatus ?: ($existing?->payment_status ?: 'pending');
+        $paymentStatus = $paymentStatus ?: ($existing?->payment_status ?: 'pending_manual_validation');
         $statut = $statut ?: ($existing?->statut ?: 'en_attente');
 
         return [
@@ -142,13 +235,17 @@ class PaymentService
             'validated_by_user_id' => $paymentStatus === 'succeeded'
                 ? ($payload['validated_by_user_id'] ?? $existing?->validated_by_user_id ?? $actor?->id)
                 : ($payload['validated_by_user_id'] ?? $existing?->validated_by_user_id),
+            'validated_at' => $paymentStatus === 'succeeded'
+                ? ($payload['validated_at'] ?? $existing?->validated_at ?? Carbon::now())
+                : ($payload['validated_at'] ?? $existing?->validated_at),
             'payment_status' => $paymentStatus,
             'paid_at' => $paymentStatus === 'succeeded'
                 ? ($payload['paid_at'] ?? $existing?->paid_at ?? Carbon::now())
                 : ($payload['paid_at'] ?? $existing?->paid_at),
             'reference' => $payload['reference'] ?? $existing?->reference,
-            'stripe_payment_intent_id' => $payload['stripe_payment_intent_id'] ?? $existing?->stripe_payment_intent_id,
-            'stripe_session_id' => $payload['stripe_session_id'] ?? $existing?->stripe_session_id,
+            'notes' => $payload['notes'] ?? $existing?->notes,
+            'paypal_order_id' => $payload['paypal_order_id'] ?? $existing?->paypal_order_id,
+            'paypal_capture_id' => $payload['paypal_capture_id'] ?? $existing?->paypal_capture_id,
         ];
     }
 
@@ -176,8 +273,8 @@ class PaymentService
         return match ($statut) {
             'payé' => 'succeeded',
             'impayé' => 'failed',
-            'en_attente' => 'pending',
-            default => 'pending',
+            'en_attente' => 'pending_manual_validation',
+            default => 'pending_manual_validation',
         };
     }
 
@@ -185,8 +282,17 @@ class PaymentService
     {
         return match ($status) {
             'succeeded' => 'payé',
-            'failed', 'refunded' => 'impayé',
+            'failed', 'rejected', 'refunded' => 'impayé',
             default => 'en_attente',
         };
+    }
+
+    private function assertCanValidateManualPayment(User $actor): void
+    {
+        if (!$actor->hasAnyRole(['admin', 'comptable'])) {
+            throw ValidationException::withMessages([
+                'authorization' => 'Seul le comptable ou un administrateur peut valider ce paiement.',
+            ]);
+        }
     }
 }

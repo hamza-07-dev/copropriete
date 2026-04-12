@@ -31,7 +31,7 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/reset-password', [AuthController::class, 'resetPassword']);
-Route::post('/stripe/webhook', [PaiementController::class, 'stripeWebhook']);
+Route::post('/webhooks/paypal', [PaiementController::class, 'paypalWebhook']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -115,6 +115,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('incidents/{incident}',  [IncidentController::class, 'show']);
     Route::get('paiements',             [PaiementController::class, 'index']);
     Route::get('finance-payers',        [PaiementController::class, 'financePayers']);
+    Route::get('paiements/paypal/config', [PaiementController::class, 'paypalConfig']);
     Route::get('paiements/{paiement}',  [PaiementController::class, 'show']);
     Route::get('messages',              [MessageController::class, 'index']);
     Route::get('messages/{message}',    [MessageController::class, 'show']);
@@ -138,8 +139,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('paiements/{paiement}',                   [PaiementController::class, 'update']);
         Route::patch('paiements/{paiement}',                 [PaiementController::class, 'update']);
         Route::delete('paiements/{paiement}',                [PaiementController::class, 'destroy']);
-        Route::post('paiements/stripe/checkout',             [PaiementController::class, 'stripeCheckout']);
-        Route::post('paiements/stripe/confirm',              [PaiementController::class, 'confirmStripeCheckout']);
+        Route::post('paiements/paypal/create-order',         [PaiementController::class, 'createPayPalOrder']);
+        Route::post('paiements/paypal/capture-order',        [PaiementController::class, 'capturePayPalOrder']);
+        Route::post('paiements/{paiement}/confirm',          [PaiementController::class, 'confirmManual']);
+        Route::post('paiements/{paiement}/reject',           [PaiementController::class, 'rejectManual']);
         Route::post('messages',                              [MessageController::class, 'store']);
         Route::put('messages/{message}',                     [MessageController::class, 'update']);
         Route::patch('messages/{message}',                   [MessageController::class, 'update']);

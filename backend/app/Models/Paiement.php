@@ -13,23 +13,26 @@ class Paiement extends Model
         'montant',
         'date_paiement',
         'statut',        // French UI status: payé | impayé | en_attente
-        'mode_paiement', // cash | virement | cheque | stripe
+        'mode_paiement', // cash | virement | cheque | paypal
         'id_charge',
         'id_utilisateur',
         'created_by_user_id',
         'validated_by_user_id',
+        'validated_at',
 
         // ── New fields ────────────────────────────────────────────────────────
-        'payment_status',              // pending | succeeded | failed | refunded
+        'payment_status',              // pending_manual_validation | pending_online | succeeded | failed | rejected | refunded
         'paid_at',                     // exact datetime of confirmed payment
         'reference',                   // human-readable reference e.g. "PAY-2026-0042"
-        'stripe_payment_intent_id',    // Stripe PaymentIntent ID (null until Stripe enabled)
-        'stripe_session_id',           // Stripe Checkout Session ID
+        'notes',
+        'paypal_order_id',
+        'paypal_capture_id',
         'receipt_document_id',         // FK to documents — populated after PDF generation
     ];
 
     protected $casts = [
         'paid_at' => 'datetime',
+        'validated_at' => 'datetime',
     ];
 
     // ── Relationships ─────────────────────────────────────────────────────────

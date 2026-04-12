@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ScopesSyndicAccess;
-use App\Models\Charge;
 use App\Models\Paiement;
 use App\Models\User;
-use App\Services\Billing\BillingAccessService;
+use App\Services\Billing\PayPalPaymentService;
 use App\Services\Billing\PaymentService;
-use App\Services\Billing\StripeCheckoutService;
 use Illuminate\Http\Request;
 
 class PaiementController extends Controller
@@ -16,9 +14,8 @@ class PaiementController extends Controller
     use ScopesSyndicAccess;
 
     public function __construct(
-        private readonly BillingAccessService $billingAccessService,
         private readonly PaymentService $paymentService,
-        private readonly StripeCheckoutService $stripeCheckoutService
+        private readonly PayPalPaymentService $payPalPaymentService
     ) {
     }
 
@@ -116,20 +113,26 @@ class PaiementController extends Controller
 
         $validated = $request->validate([
             'montant' => 'required|numeric|min:0.01',
-            'date_paiement' => 'required|date',
-            'statut' => 'nullable|string|in:payé,impayé,en_attente',
-            'mode_paiement' => 'required|string|in:cash,virement,cheque,stripe',
+            'date_paiement' => 'nullable|date',
+            'mode_paiement' => 'required|string|in:cash,virement,cheque',
             'id_charge' => 'required|exists:charges,id_charge',
             'id_utilisateur' => 'nullable|exists:users,id',
-            'payment_status' => 'nullable|in:pending,succeeded,failed,refunded',
             'reference' => 'nullable|string|max:100',
+            'notes' => 'nullable|string|max:2000',
         ]);
 
-        $paiement = $this->paymentService->create($validated, $user);
+        if ($user->hasAnyRole(['admin', 'comptable']) && empty($validated['id_utilisateur'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Le payeur est obligatoire pour un enregistrement comptable.',
+            ], 422);
+        }
+
+        $paiement = $this->paymentService->createManualDeclaration($validated, $user);
 
         return response()->json([
             'success' => true,
-            'message' => 'Paiement enregistré avec succès',
+            'message' => 'Paiement déclaré. Validation comptable requise.',
             'data' => $paiement,
         ], 201);
     }
@@ -148,12 +151,14 @@ class PaiementController extends Controller
             'montant' => 'sometimes|numeric|min:0.01',
             'date_paiement' => 'sometimes|date',
             'statut' => 'nullable|string|in:payé,impayé,en_attente',
-            'mode_paiement' => 'sometimes|string|in:cash,virement,cheque,stripe',
+            'mode_paiement' => 'sometimes|string|in:cash,virement,cheque,paypal',
             'id_charge' => 'sometimes|exists:charges,id_charge',
             'id_utilisateur' => 'sometimes|exists:users,id',
-            'payment_status' => 'sometimes|in:pending,succeeded,failed,refunded',
+            'payment_status' => 'sometimes|in:pending_manual_validation,pending_online,succeeded,failed,rejected,refunded',
             'reference' => 'nullable|string|max:100',
-            'stripe_payment_intent_id' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:2000',
+            'paypal_order_id' => 'nullable|string|max:255',
+            'paypal_capture_id' => 'nullable|string|max:255',
         ]);
 
         $updated = $this->paymentService->update($paiement, $validated, $user);
@@ -190,60 +195,85 @@ class PaiementController extends Controller
         return response()->json(['success' => true, 'message' => 'Paiement supprimé avec succès'], 200);
     }
 
-    public function stripeCheckout(Request $request)
+    public function confirmManual(Request $request, string $id)
     {
-        $user = $request->user();
-
-        if (!$user->hasAnyRole(['locataire', 'proprietaire'])) {
-            return response()->json(['success' => false, 'message' => 'Accès refusé'], 403);
-        }
-
-        $validated = $request->validate([
-            'id_charge' => 'required|exists:charges,id_charge',
-            'success_url' => 'required|url',
-            'cancel_url' => 'required|url',
-        ]);
-
-        $charge = Charge::with(['immeuble', 'lot', 'template'])->findOrFail($validated['id_charge']);
-
-        if (!$this->billingAccessService->canUserAccessCharge($user, $charge)) {
-            return response()->json(['success' => false, 'message' => 'Cette charge ne vous concerne pas.'], 403);
-        }
-
-        $result = $this->stripeCheckoutService->createCheckoutSession(
-            $charge,
-            $user,
-            $validated['success_url'],
-            $validated['cancel_url']
-        );
+        $paiement = Paiement::query()->findOrFail($id);
+        $confirmed = $this->paymentService->confirmManual($paiement, $request->user());
 
         return response()->json([
             'success' => true,
-            'message' => 'Session Stripe créée avec succès',
+            'message' => 'Paiement validé avec succès',
+            'data' => $confirmed,
+        ], 200);
+    }
+
+    public function rejectManual(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'notes' => 'nullable|string|max:2000',
+        ]);
+
+        $paiement = Paiement::query()->findOrFail($id);
+        $rejected = $this->paymentService->rejectManual($paiement, $request->user(), $validated['notes'] ?? null);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Paiement rejeté',
+            'data' => $rejected,
+        ], 200);
+    }
+
+    public function paypalConfig()
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $this->payPalPaymentService->publicConfig(),
+        ], 200);
+    }
+
+    public function createPayPalOrder(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'id_charge' => 'required|exists:charges,id_charge',
+        ]);
+
+        $result = $this->payPalPaymentService->createOrder((int) $validated['id_charge'], $user);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ordre PayPal créé avec succès',
             'data' => $result,
         ], 201);
     }
 
-    public function confirmStripeCheckout(Request $request)
+    public function capturePayPalOrder(Request $request)
     {
         $validated = $request->validate([
-            'session_id' => 'required|string',
+            'order_id' => 'required|string',
         ]);
 
-        $paiement = $this->stripeCheckoutService->confirmCheckoutSession($validated['session_id']);
+        $paiement = $this->payPalPaymentService->captureOrder($validated['order_id'], $request->user());
 
         return response()->json([
             'success' => true,
-            'message' => 'Paiement Stripe confirmé',
+            'message' => 'Paiement PayPal confirmé',
             'data' => $paiement,
         ], 200);
     }
 
-    public function stripeWebhook(Request $request)
+    public function paypalWebhook(Request $request)
     {
-        $this->stripeCheckoutService->handleWebhook(
+        $this->payPalPaymentService->handleWebhook(
             $request->getContent(),
-            $request->header('Stripe-Signature')
+            [
+                'paypal-auth-algo' => $request->header('PAYPAL-AUTH-ALGO'),
+                'paypal-cert-url' => $request->header('PAYPAL-CERT-URL'),
+                'paypal-transmission-id' => $request->header('PAYPAL-TRANSMISSION-ID'),
+                'paypal-transmission-sig' => $request->header('PAYPAL-TRANSMISSION-SIG'),
+                'paypal-transmission-time' => $request->header('PAYPAL-TRANSMISSION-TIME'),
+            ]
         );
 
         return response()->json(['received' => true], 200);

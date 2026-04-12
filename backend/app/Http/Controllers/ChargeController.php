@@ -232,25 +232,7 @@ class ChargeController extends Controller
         }
 
         if ($user->hasRole('locataire')) {
-            $access = app(BillingAccessService::class);
-            $immeubleIds = $access->residentImmeubleIds($user);
-            $lotIds = $access->residentLotIds($user);
-
-            if ($immeubleIds->isEmpty()) {
-                $query->whereRaw('1 = 0');
-                return;
-            }
-
-            $query->where(function ($q) use ($immeubleIds, $lotIds, $user) {
-                $q->where('user_id', $user->id)
-                  ->orWhere(function ($inner) use ($immeubleIds, $lotIds) {
-                      $inner->whereIn('id_immeuble', $immeubleIds->all())
-                          ->whereIn('lot_id', $lotIds->isEmpty() ? [0] : $lotIds->all())
-                          ->whereHas('template', function ($tq) {
-                              $tq->whereIn('payer_type', ['locataire', 'mixed']);
-                          });
-                  });
-            });
+            $query->where('user_id', $user->id);
             return;
         }
 

@@ -92,12 +92,7 @@ class BillingAccessService
         }
 
         if ($user->hasRole('locataire')) {
-            if ($charge->lot_id === null || !in_array($charge->lot_id, $lotIds, true)) {
-                return false;
-            }
-
-            $payerType = $charge->template?->payer_type;
-            return in_array($payerType, ['locataire', 'mixed'], true);
+            return false;
         }
 
         if ($user->hasRole('proprietaire')) {
